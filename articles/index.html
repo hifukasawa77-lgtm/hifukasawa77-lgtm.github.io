@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-1586379605168659">
+<meta name="description" content="個人開発者hideが、ブラウザゲームや便利ツールの開発で実際に踏んだ『エラーが出ないのに壊れる不具合』の記録7本。原因・直し方・再発防止を書いています。">
+<link rel="canonical" href="https://hifukasawa77-lgtm.github.io/articles/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>開発記録｜hideの部屋</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf5;color:#292524;font:16px/1.9 system-ui,sans-serif}header,main,footer{max-width:820px;margin:auto;padding:24px}header{border-bottom:1px solid #e7ded5;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}header a{font-weight:800;color:#7134a6}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.4;margin:8px 0 12px}h2{font-size:1.25rem;margin:28px 0 8px;padding-left:10px;border-left:4px solid #7134a6}p{margin:0 0 14px}a{color:#542b8b;text-underline-offset:.16em}a:focus-visible{outline:3px solid #167d8b;outline-offset:4px}ul{padding-left:1.3em}li{margin:.5em 0}pre{background:#292524;color:#fafaf9;padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.6 ui-monospace,monospace;white-space:pre}.meta{color:#5f5370;font-size:.92rem}.lead{background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:16px 18px}.card{display:block;background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}.card strong{color:#542b8b}.card:hover{border-color:#7134a6}nav.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}footer{border-top:1px solid #e7ded5;color:#57534e}footer nav{display:flex;gap:12px;flex-wrap:wrap}footer a{padding:8px 0}
+</style></head><body>
+<header><a href="/">hideの部屋 / hide's Room</a><a href="/main/blog.html">ブログ（本編サイト）</a></header>
+<main>
+<h1>開発記録</h1>
+<p>ブラウザゲームや便利ツールを作る中で、実際に踏んだ不具合の記録です。共通するのは、エラーも例外も出ないまま壊れていた、という点です。原因と直し方、そして同じ失敗を繰り返さないために作った自動検査を書いています。</p>
+<a class="card" href="/articles/image-shrink-vanished-art.html"><strong>画像を軽くしたら、絵が消えた話</strong><br><span class="meta">2026-09-10</span><br>画像を小さくしたら、マーカーの絵が黙って消えた。404も例外も出ない。原因は『切り出す位置』を画素数で固定していたこと。割合で持たせ、検査で守るようにした。</a>
+<a class="card" href="/articles/tdz-blank-page.html"><strong>魔法の呪文が動かなくなった日</strong><br><span class="meta">2026-09-11</span><br>保存タイマーの変数を後ろに書き足したら、ページを開いた瞬間に真っ白になった。原因は let / const が宣言の行までは使えないルール（TDZ）。</a>
+<a class="card" href="/articles/service-worker-failed-to-fetch.html"><strong>エラーが出ないまま止まる通信</strong><br><span class="meta">2026-09-12</span><br>大きなデータの取得が途中で止まり、画面には『Failed to fetch』の一行だけ。原因は、Service Worker が自分のサイト以外の通信まで受け止めていたこと。</a>
+<a class="card" href="/articles/one-byte-sri.html"><strong>たった1バイトでページが死んだ話</strong><br><span class="meta">2026-09-13</span><br>外部ライブラリの証明用文字列が1バイト短く、ブラウザが中身の正しいファイルまで黙ってブロックしていた。値の長さを機械で確かめるようにした。</a>
+<a class="card" href="/articles/portrait-index-shift.html"><strong>武将の顔が全員1つずつズレた日</strong><br><span class="meta">2026-09-14</span><br>武将を一覧の途中に1人足したら、後ろの全員の顔が1つずつズレた。エラーは出ない。『末尾にだけ足す』を機械で守らせるようにした。</a>
+<a class="card" href="/articles/castles-floating-on-sea.html"><strong>城が海の上に浮いていた話</strong><br><span class="meta">2026-09-15</span><br>拠点の印が海の上に浮いていた。地図の切り取り設定が2か所にあり、数値が食い違っていた。陸か海かを機械で判定する検査で守るようにした。</a>
+<a class="card" href="/articles/ai-went-silent-gpu-lost.html"><strong>AIが急に黙り込んだ日</strong><br><span class="meta">2026-09-16</span><br>モデルの読み込みは成功したのに、最初の質問に答えない。原因は、画面が消えるだけでGPUとの接続が切れること。質問の前に確かめ、静かに載せ直す作りにした。</a>
+</main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

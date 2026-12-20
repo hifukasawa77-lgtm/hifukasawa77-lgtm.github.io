@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-1586379605168659">
+<meta name="description" content="地図の見せ方の設定がCSSとプログラムの2か所に分かれ、数値が食い違って14拠点のうち6つが海の上に置かれていた。陸か海かを機械で確かめる方法。">
+<link rel="canonical" href="https://hifukasawa77-lgtm.github.io/articles/castles-floating-on-sea.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>城が海の上に浮いていた話｜hideの部屋 開発記録</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf5;color:#292524;font:16px/1.9 system-ui,sans-serif}header,main,footer{max-width:820px;margin:auto;padding:24px}header{border-bottom:1px solid #e7ded5;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}header a{font-weight:800;color:#7134a6}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.4;margin:8px 0 12px}h2{font-size:1.25rem;margin:28px 0 8px;padding-left:10px;border-left:4px solid #7134a6}p{margin:0 0 14px}a{color:#542b8b;text-underline-offset:.16em}a:focus-visible{outline:3px solid #167d8b;outline-offset:4px}ul{padding-left:1.3em}li{margin:.5em 0}pre{background:#292524;color:#fafaf9;padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.6 ui-monospace,monospace;white-space:pre}.meta{color:#5f5370;font-size:.92rem}.lead{background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:16px 18px}.card{display:block;background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}.card strong{color:#542b8b}.card:hover{border-color:#7134a6}nav.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}footer{border-top:1px solid #e7ded5;color:#57534e}footer nav{display:flex;gap:12px;flex-wrap:wrap}footer a{padding:8px 0}
+</style></head><body>
+<header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
+<main><article>
+<h1>城が海の上に浮いていた話</h1>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-15">2026-09-15</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<div class="lead"><strong>要点：</strong>拠点の印が海の上に浮いていた。地図の切り取り設定が2か所にあり、数値が食い違っていた。陸か海かを機械で判定する検査で守るようにした。</div>
+<h2>何が起きたか</h2>
+<p>幕末を舞台にしたゲームの地図には、各地の拠点（藩や都市）を示す印を置いています。地図の背景画像と、印の座標という2種類のデータを組み合わせて表示する仕組みです。</p>
+<p>2026年8月25日、実際の画面をよく見ると、14の拠点のうち6つ（鶴岡・新潟・長岡・佐賀・鹿児島・高知）が、陸地ではなく海の上に置かれていることに気づきました。ゲームは起動していて、エラーも出ていません。ぱっと見では「地図っぽいもの」が表示されているように見えます。</p>
+<h2>原因</h2>
+<p>地図を「どの部分をどう切り取って表示するか」という設定が、2つの別々の場所に存在していました。見た目を決める CSS（background-size と background-position）と、動きを決めるプログラム側（MAP_FIT と MAP_FOCUS）です。この2つの数値が食い違っていました。片方だけを直すと、印の位置だけが地図からずれます。</p>
+<p>拠点の座標は、元画像（1672×941）に対する百分率で持っています。</p>
+<h2>直し方：2か所を同じ値にして、検査で守る</h2>
+<p>2か所の数値を同じにして、一致しているかを毎回自動で確かめるようにしました。</p>
+<p>さらに、「拠点が陸の上にあるか」を、実際に描かれた画面の座標を地図画像へ逆に写して判定する検査にしました。起動して例外が0件、という検査では、この種のずれは見つかりません。</p>
+<h2>陸か海かを判定するときの注意</h2>
+<ul><li>画素1つ1つで判定しない。この地図は写実的な絵で、谷の影・街道・河川が海に近い色に落ちる。13×13画素のブロックの平均で判定する</li><li>地図の敷き方は contain（全体が入る）に固定する。cover（画面を埋める）にすると、画面の縦横比によっては横が最大48%も切り取られ、1440×900以下では、萩・佐賀・鹿児島が枠の外に出てしまう。上下に余白が出ても、全拠点を見せる方を選んだ</li><li>地図の北西にある雲は、陸と誤判定される。ただし拠点は1つもその範囲にないので、実害はない。判定のしきい値を変えたときは、実際の描画位置の検査結果で校正する</li></ul>
+<h2>学び</h2>
+<p>同じ情報を2か所に置くと、いつか必ずどちらかだけが更新されて、ずれます。可能な限り、正しい情報の置き場所は1つにする。置き場所が2つ必要なら、一致しているかを機械に確かめさせる。この件ではそう決めました。</p>
+</article>
+<nav class="pn" aria-label="前後の記事"><a href="/articles/portrait-index-shift.html">← 武将の顔が全員1つずつズレた日</a><a href="/articles/ai-went-silent-gpu-lost.html">AIが急に黙り込んだ日 →</a></nav>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+</main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

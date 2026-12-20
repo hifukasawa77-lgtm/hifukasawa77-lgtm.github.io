@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://hifukasawa77-lgtm.github.io/main/sitemap.xml
+Sitemap: https://hifukasawa77-lgtm.github.io/sitemap.xml

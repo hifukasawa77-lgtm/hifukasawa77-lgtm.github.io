@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-1586379605168659">
+<meta name="description" content="1枚の画像から顔を『何番目か』で切り出す設計で、途中に1人挿し込んだだけで後ろの全員が別人の顔になった。ルールを機械に守らせるまで。">
+<link rel="canonical" href="https://hifukasawa77-lgtm.github.io/articles/portrait-index-shift.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>武将の顔が全員1つずつズレた日｜hideの部屋 開発記録</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf5;color:#292524;font:16px/1.9 system-ui,sans-serif}header,main,footer{max-width:820px;margin:auto;padding:24px}header{border-bottom:1px solid #e7ded5;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}header a{font-weight:800;color:#7134a6}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.4;margin:8px 0 12px}h2{font-size:1.25rem;margin:28px 0 8px;padding-left:10px;border-left:4px solid #7134a6}p{margin:0 0 14px}a{color:#542b8b;text-underline-offset:.16em}a:focus-visible{outline:3px solid #167d8b;outline-offset:4px}ul{padding-left:1.3em}li{margin:.5em 0}pre{background:#292524;color:#fafaf9;padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.6 ui-monospace,monospace;white-space:pre}.meta{color:#5f5370;font-size:.92rem}.lead{background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:16px 18px}.card{display:block;background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}.card strong{color:#542b8b}.card:hover{border-color:#7134a6}nav.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}footer{border-top:1px solid #e7ded5;color:#57534e}footer nav{display:flex;gap:12px;flex-wrap:wrap}footer a{padding:8px 0}
+</style></head><body>
+<header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
+<main><article>
+<h1>武将の顔が全員1つずつズレた日</h1>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-14">2026-09-14</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<div class="lead"><strong>要点：</strong>武将を一覧の途中に1人足したら、後ろの全員の顔が1つずつズレた。エラーは出ない。『末尾にだけ足す』を機械で守らせるようにした。</div>
+<h2>何が起きたか</h2>
+<p>戦国時代を舞台にしたゲームでは、たくさんの武将の顔を1枚の大きな画像（アトラス）にまとめ、そこから切り出して人物に順番に割り当てています。あるとき、新しい武将を1人追加することになりました。データの一覧に、分かりやすい場所（真ん中あたり）へ挿し込んだところ、その武将より後ろに並んでいた人たち全員の顔が、1人分ずつ隣の人の顔に入れ替わってしまいました。</p>
+<h2>原因</h2>
+<p>顔の割り当てが、「一覧の中で何番目か」という並び順だけを頼りにしていました。途中に1人差し込むと、それより後ろの全員の「何番目か」が1つずつズレます。ズレた分だけ別人の顔になります。</p>
+<p>エラーにはなりません。「あれ、この武将こんな顔だったかな？」くらいにしか感じられず、よほど詳しい人でないと違和感に気づけない、とても見つけにくい種類のバグでした。</p>
+<h2>直し方</h2>
+<p>新しい武将は、必ず一覧の一番うしろに足す、というルールにしました。専用の顔画像を1人に1枚使う場合は、別の枠（1列1行のスロット）を作ります。</p>
+<p>ここで大事なのは、そのルールを機械に守らせたことです。人の記憶やルールブックだけに頼ると、いつかまた同じ場所で同じ間違いをします。</p>
+<h2>機械に守らせる仕組み</h2>
+<p>一覧の並びが、「以前の並びの先頭部分と一致しているか」を自動で比べる検査を作りました。末尾に足しただけなら一致しますが、途中に挿し込むと一致しなくなります。顔の割り当てに使う並びは、検査の登録簿に載せておく決まりです。新しいゲームで同じ作りを足したら、登録簿にも足します。登録し忘れると、検査がすり抜けてしまうからです。</p>
+<p>あわせて、画像の切り出し位置を数値のまま直書きしている箇所を、全ゲームから洗い出す警告の検査も用意しました。</p>
+<h2>学び</h2>
+<p>「順番」に意味を持たせる設計は便利な反面、途中に1つ差し込むだけで、見えない連鎖崩れを起こします。ルールは紙に書くだけでなく、機械にも守らせる。これがこの件の結論です。</p>
+</article>
+<nav class="pn" aria-label="前後の記事"><a href="/articles/one-byte-sri.html">← たった1バイトでページが死んだ話</a><a href="/articles/castles-floating-on-sea.html">城が海の上に浮いていた話 →</a></nav>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+</main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>
