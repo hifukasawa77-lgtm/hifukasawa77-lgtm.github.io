@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-1586379605168659">
+<meta name="description" content="スマホ内で動くAIチャットが、起動後の最初の質問で黙り込んだ。画面が消えるだけでGPUとの接続が切れる仕組みと、静かに直す作りの記録。">
+<link rel="canonical" href="https://hifukasawa77-lgtm.github.io/articles/ai-went-silent-gpu-lost.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AIが急に黙り込んだ日｜hideの部屋 開発記録</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf5;color:#292524;font:16px/1.9 system-ui,sans-serif}header,main,footer{max-width:820px;margin:auto;padding:24px}header{border-bottom:1px solid #e7ded5;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}header a{font-weight:800;color:#7134a6}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.4;margin:8px 0 12px}h2{font-size:1.25rem;margin:28px 0 8px;padding-left:10px;border-left:4px solid #7134a6}p{margin:0 0 14px}a{color:#542b8b;text-underline-offset:.16em}a:focus-visible{outline:3px solid #167d8b;outline-offset:4px}ul{padding-left:1.3em}li{margin:.5em 0}pre{background:#292524;color:#fafaf9;padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.6 ui-monospace,monospace;white-space:pre}.meta{color:#5f5370;font-size:.92rem}.lead{background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:16px 18px}.card{display:block;background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}.card strong{color:#542b8b}.card:hover{border-color:#7134a6}nav.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}footer{border-top:1px solid #e7ded5;color:#57534e}footer nav{display:flex;gap:12px;flex-wrap:wrap}footer a{padding:8px 0}
+</style></head><body>
+<header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
+<main><article>
+<h1>AIが急に黙り込んだ日</h1>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-16">2026-09-16</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<div class="lead"><strong>要点：</strong>モデルの読み込みは成功したのに、最初の質問に答えない。原因は、画面が消えるだけでGPUとの接続が切れること。質問の前に確かめ、静かに載せ直す作りにした。</div>
+<h2>何が起きたか</h2>
+<p>スマホの中だけで動く AI チャット機能を作ったときの話です。モデルの読み込みには数分かかりますが、無事に終わり、「さあ質問できますよ」という画面が出ました。ところが、最初の質問を送ると、AI は何も答えず、画面が固まったようになりました。</p>
+<p>2026年9月3日には、読み込み中に画面が消えただけで、最初の返事の瞬間に「AbortError: ... &#x27;mapAsync&#x27; on &#x27;GPUBuffer&#x27;」というエラーが出ました。同じ日の2件目では、起動に成功した直後の質問で、「Unable to find a compatible GPU.」という英語の文がそのまま表示されました。利用者から見ると、「起動はしたのに、話しかけても無視される」という不思議な体験です。</p>
+<h2>原因</h2>
+<p>スマホの画面を触らずに放置したり、ほかのアプリへ切り替えたりすると、AI の計算を担当する GPU との接続が、こちらの知らないうちに切れます。モデル自体は端末の中に残っているのに、動かそうとした瞬間に初めて「つながっていない」と分かる、という順番の悪さです。</p>
+<p>その「つながっていない」ことを伝えるエラーメッセージは、状況によって言い方が違います。最初は別々の原因の不具合だと誤解して、直したつもりが直っていませんでした。</p>
+<h2>直し方</h2>
+<ul><li>読み込み中と、長い返答を書いている間は、画面を消させない（Screen Wake Lock）。生成中に画面が消えても、同じように GPU の資源が手放される</li><li>質問を送る前に、接続の状態を確かめる。読み込みが終わった直後と、画面が戻ったときにも確かめて、切れていれば、聞かれる前に静かに載せ直す</li><li>切れた直後は、GPU のアダプタ取得が空の結果を返し続ける。待たずに載せ直すと同じ失敗をするだけなので、戻るのを待つ。ただし上限は15秒で、待ち続けない</li><li>どうしても戻らないときは、「再読み込みしてください」と文字で頼まない。押せるボタンを置き、聞きかけの質問を覚えておいて、読み込み直したら続きから起動して投げ直す。覚えておいた質問は、読んだ時点で消す（消さないと、同じ失敗を繰り返す輪に入る）</li></ul>
+<p>人間でいえば、話しかけられる前に、こっそり喉の調子を整えておくようなものです。</p>
+<h2>切断を見分けるときの注意</h2>
+<p>「GPU が切れた」という判定を広げすぎないことも大事です。通信の失敗やシェーダーのコンパイル失敗まで同じように扱うと、直しようのない失敗を何度も載せ直すことになります。広げてよいのは、起動に成功したあとの質問の段階だけにしました。</p>
+<h2>学び</h2>
+<p>「動いているように見える瞬間」と「実際に動く瞬間」がずれる仕組みは、一番気づきにくい失敗を生みます。どのタイミングで確かめるべきかを見極めることが、直すことと同じくらい大事でした。</p>
+</article>
+<nav class="pn" aria-label="前後の記事"><a href="/articles/castles-floating-on-sea.html">← 城が海の上に浮いていた話</a><span></span></nav>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+</main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

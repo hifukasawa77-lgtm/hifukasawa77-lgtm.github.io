@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-1586379605168659">
+<meta name="description" content="ゲームの画像を圧縮したら、エラーを1件も出さないまま地図のマーカーが消えた。原因は切り出し座標をピクセル数で直書きしていたこと。">
+<link rel="canonical" href="https://hifukasawa77-lgtm.github.io/articles/image-shrink-vanished-art.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>画像を軽くしたら、絵が消えた話｜hideの部屋 開発記録</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf5;color:#292524;font:16px/1.9 system-ui,sans-serif}header,main,footer{max-width:820px;margin:auto;padding:24px}header{border-bottom:1px solid #e7ded5;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}header a{font-weight:800;color:#7134a6}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.4;margin:8px 0 12px}h2{font-size:1.25rem;margin:28px 0 8px;padding-left:10px;border-left:4px solid #7134a6}p{margin:0 0 14px}a{color:#542b8b;text-underline-offset:.16em}a:focus-visible{outline:3px solid #167d8b;outline-offset:4px}ul{padding-left:1.3em}li{margin:.5em 0}pre{background:#292524;color:#fafaf9;padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.6 ui-monospace,monospace;white-space:pre}.meta{color:#5f5370;font-size:.92rem}.lead{background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:16px 18px}.card{display:block;background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}.card strong{color:#542b8b}.card:hover{border-color:#7134a6}nav.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}footer{border-top:1px solid #e7ded5;color:#57534e}footer nav{display:flex;gap:12px;flex-wrap:wrap}footer a{padding:8px 0}
+</style></head><body>
+<header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
+<main><article>
+<h1>画像を軽くしたら、絵が消えた話</h1>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-10">2026-09-10</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<div class="lead"><strong>要点：</strong>画像を小さくしたら、マーカーの絵が黙って消えた。404も例外も出ない。原因は『切り出す位置』を画素数で固定していたこと。割合で持たせ、検査で守るようにした。</div>
+<h2>何が起きたか</h2>
+<p>サイトの容量を減らすために、ゲームで使っている画像をすべて小さく圧縮し直したことがあります。作業はすぐ終わり、「よし、軽くなった」と一安心しました。ところが実際にゲームを開くと、地図の上にあるはずのマーカー（目印の絵）がところどころ消えていました。</p>
+<p>エラーは1件も出ていません。コンソールも真っ白で、「読み込みに失敗した」という表示すらありません。</p>
+<p>このサイトは GitHub Pages で公開していて、公開サイトの容量には約1GBという上限があります。2026年8月2日に全ゲームの画像を PNG/JPG から WebP（品質90）へ再エンコードし、リポジトリは約1.6GBから約264MBへ縮みました。マーカーの画像は1254ピクセル四方から256ピクセル四方へ小さくなり、マーカー4種で描かれる面積は0〜3.5%ほどにまで落ちていました。</p>
+<h2>原因</h2>
+<p>画像の中から必要な部分だけを切り出して描く処理（Canvas の drawImage で、切り出す位置とサイズを指定する書き方）で、その位置とサイズを「ピクセル数」でそのまま書いていました。元の画像を小さくした瞬間に、指定していた座標が画像の外側へはみ出し、ブラウザは何も描かずに黙って処理を終えていました。</p>
+<p>画像の読み込み自体は成功しているので、404にもなりません。例外も出ません。「絵がない」ことにすら、気づきにくいバグでした。</p>
+<h2>直し方</h2>
+<p>切り出す座標を「測った元画像の実寸」と対にして持たせ、描画するたびに実際の解像度へ合わせて計算し直すようにしました。以来、画像を差し替えても、この計算が自動で追従します。</p>
+<p>あわせて、方針も決めました。画像の解像度は変えないこと、透明（アルファ）を必ず保つこと、そして新しく置く画像は WebP にすることです。</p>
+<h2>再発させない仕組み</h2>
+<p>ルールを文章に書くだけでは続きませんでした。8月2日に WebP へそろえたのに、3週間ほどで PNG が235枚（約384MB）戻ってきて、画像フォルダは約587MBまで膨らんでいたのです（8月25日に再変換しました）。</p>
+<p>そこで、守れているかを確かめる自動検査を足しました。画像の形式が方針から外れていないかを調べる検査と、全ページで参照している画像が実在するか、実際にページを開いて404が出ないかを調べる検査です。まだ git に入れていない新しいファイルも対象にしています。</p>
+<h2>学び</h2>
+<p>「エラーが出ない」は「うまくいっている」の意味ではありません。一番怖いのは、何も言わずに黙って壊れることでした。画像を軽くする作業のような「見た目は変えない」変更ほど、変わっていないことを機械で確かめる必要があります。</p>
+</article>
+<nav class="pn" aria-label="前後の記事"><span></span><a href="/articles/tdz-blank-page.html">魔法の呪文が動かなくなった日 →</a></nav>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+</main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

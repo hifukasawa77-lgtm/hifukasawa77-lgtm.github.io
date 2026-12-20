@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-1586379605168659">
+<meta name="description" content="CDNから読み込むライブラリの『改ざん防止の文字列（SRI）』が1バイト短く、ブラウザが黙ってブロックしていた。確かめ方も含めて記録。">
+<link rel="canonical" href="https://hifukasawa77-lgtm.github.io/articles/one-byte-sri.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>たった1バイトでページが死んだ話｜hideの部屋 開発記録</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf5;color:#292524;font:16px/1.9 system-ui,sans-serif}header,main,footer{max-width:820px;margin:auto;padding:24px}header{border-bottom:1px solid #e7ded5;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}header a{font-weight:800;color:#7134a6}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.4;margin:8px 0 12px}h2{font-size:1.25rem;margin:28px 0 8px;padding-left:10px;border-left:4px solid #7134a6}p{margin:0 0 14px}a{color:#542b8b;text-underline-offset:.16em}a:focus-visible{outline:3px solid #167d8b;outline-offset:4px}ul{padding-left:1.3em}li{margin:.5em 0}pre{background:#292524;color:#fafaf9;padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.6 ui-monospace,monospace;white-space:pre}.meta{color:#5f5370;font-size:.92rem}.lead{background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:16px 18px}.card{display:block;background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}.card strong{color:#542b8b}.card:hover{border-color:#7134a6}nav.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}footer{border-top:1px solid #e7ded5;color:#57534e}footer nav{display:flex;gap:12px;flex-wrap:wrap}footer a{padding:8px 0}
+</style></head><body>
+<header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
+<main><article>
+<h1>たった1バイトでページが死んだ話</h1>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-13">2026-09-13</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<div class="lead"><strong>要点：</strong>外部ライブラリの証明用文字列が1バイト短く、ブラウザが中身の正しいファイルまで黙ってブロックしていた。値の長さを機械で確かめるようにした。</div>
+<h2>何が起きたか</h2>
+<p>外部の便利なライブラリを CDN（ファイル配布サービス）から読み込むとき、「このファイルは改ざんされていない」と証明する短い文字列を一緒に指定できます。SRI（Subresource Integrity）の integrity 属性です。</p>
+<p>2026年9月6日、あるページの機能が2つとも動いていないことに気づきました。調べると、その文字列がどちらも47バイトでした。sha384 のハッシュは48バイトでなければなりません。つまり、どちらも1バイト足りませんでした。</p>
+<h2>なぜ気づけなかったか</h2>
+<p>ブラウザはとても律儀で、文字列が1文字でも合わないと、「これは信用できないファイルかもしれない」と判断します。ファイルの中身が完全に正しくても、黙って読み込みをブロックします。エラーメッセージはコンソールの奥に小さく出るだけで、ページを開いただけでは気づけません。目で見ても、正しい値なのか短いのかは判別できません。</p>
+<h2>ほかにも見つかった問題</h2>
+<ul><li>バージョンを固定せずに integrity を付けていた。最新版へ解決されるので、更新された瞬間にハッシュが合わなくなる。さらに最新版には、そのファイル名自体が存在せず404になっていた</li><li>別のページでは、同じライブラリなのに integrity の値が違っていた。将棋RPGのページは、React が読み込めず、「React is not defined」のまま、本番で一度も動いていなかった</li></ul>
+<p>表面上は「機能がついている」ように見えて、実際には最初から一度も働いていませんでした。</p>
+<h2>直し方と確かめ方</h2>
+<p>ハッシュ値の長さは、方式ごとに決まっています。sha256 は32バイト、sha384 は48バイト、sha512 は64バイトです。値の長さが合っているかを、自動検査で確かめることにしました。同じ URL なら同じ値になるはずなので、割れていたら少なくとも片方は必ずブロックされます。バージョンも必ず固定します。</p>
+<p>CDN へ直接アクセスできない環境でも、値は計算できます。CDN は npm パッケージのファイルをそのまま配信しているので、npm のレジストリからパッケージを取り、同じファイルのハッシュを求めればよいのです。</p>
+<pre><code>curl -sO https://registry.npmjs.org/&lt;pkg&gt;/-/&lt;pkg&gt;-&lt;ver&gt;.tgz
+tar xzf &lt;pkg&gt;-&lt;ver&gt;.tgz
+openssl dgst -sha384 -binary package/&lt;CDNパスと同じファイル&gt; | openssl base64 -A</code></pre>
+<p>入れたあとは、実際に通るかも確かめます。npm から取った同じバイト列を CDN の URL として返し、検証が通ることを見ます。そのうえで、1バイト改ざんして、ブロックされることまで確認します。ハッシュを間違えると、ページが丸ごと死ぬからです。</p>
+<h2>学び</h2>
+<p>目に見える「ついている・ついていない」だけでなく、値そのものが正しいかを機械的に確かめる仕組みがないと、壊れたまま、時間だけが過ぎていきます。</p>
+</article>
+<nav class="pn" aria-label="前後の記事"><a href="/articles/service-worker-failed-to-fetch.html">← エラーが出ないまま止まる通信</a><a href="/articles/portrait-index-shift.html">武将の顔が全員1つずつズレた日 →</a></nav>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+</main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>
