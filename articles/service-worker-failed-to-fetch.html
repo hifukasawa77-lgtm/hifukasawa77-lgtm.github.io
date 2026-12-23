@@ -12,7 +12,7 @@
 <header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
 <main><article>
 <h1>エラーが出ないまま止まる通信</h1>
-<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-12">2026-09-12</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-12">2026-09-12</time> ／ 加筆 <time datetime="2026-12-23">2026-12-23</time> ／ 分類: 開発記録</p>
 <div class="lead"><strong>要点：</strong>大きなデータの取得が途中で止まり、画面には『Failed to fetch』の一行だけ。原因は、Service Worker が自分のサイト以外の通信まで受け止めていたこと。</div>
 <h2>何が起きたか</h2>
 <p>このサイトでは、通信を裏側で受け持つ Service Worker という仕組みを使っています。ページを速く表示したり、オフラインでも一部を見られるようにしたりするためのものです。</p>
@@ -28,7 +28,18 @@
 <p>「origin という文字が書いてあるか」を調べる検査にはしませんでした。周りを壊されると素通りするためです。</p>
 <h2>学び</h2>
 <p>便利な仕組みほど、「どこまで責任を持つか」の境界線を明確にしないと、失敗したときに原因がブラックボックスの中に消えます。失敗の理由を残すことは、機能の一部です。</p>
+<h2>読者向けの検証例：通信を3種類に分ける</h2>
+<p>すべての通信に同じキャッシュ処理をかけるのではなく、処理する対象を先に決めます。次は境界判定の説明用の例です。</p>
+<pre><code>self.addEventListener("fetch", event =&gt; {
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET") return;
+  if (url.origin !== self.location.origin) return;
+  // この先で対象の GET だけ respondWith を検討する
+});</code></pre>
+<ul><li>同じサイト内のGET：キャッシュ対象なら応答を取得できるか確認します。</li><li>別サイトのGET：Service Worker を経由する独自処理で外部通信を置き換えないことを確認します。</li><li>POST：読み取り用キャッシュで処理しないことを確認します。</li></ul>
+<p>開発者ツールの Network で失敗したURLや状態を見て、Application の Service Workers で制御状態も調べます。ネットワーク障害そのものがなくなるわけではありません。公開先が /main/ の場合は事前キャッシュの相対パスもテストします。</p>
+<p>同サイトの<a href="https://github.com/hifukasawa77-lgtm/main/blob/main/sw.js">Service Worker の公開コード</a>が実装例です。</p>
 </article>
 <nav class="pn" aria-label="前後の記事"><a href="/articles/tdz-blank-page.html">← 魔法の呪文が動かなくなった日</a><a href="/articles/one-byte-sri.html">たった1バイトでページが死んだ話 →</a></nav>
-<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成し、検証例の編集にはAIアシスタントを使用しています。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
 </main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

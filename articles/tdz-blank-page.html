@@ -12,7 +12,7 @@
 <header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
 <main><article>
 <h1>魔法の呪文が動かなくなった日</h1>
-<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-11">2026-09-11</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-11">2026-09-11</time> ／ 加筆 <time datetime="2026-12-23">2026-12-23</time> ／ 分類: 開発記録</p>
 <div class="lead"><strong>要点：</strong>保存タイマーの変数を後ろに書き足したら、ページを開いた瞬間に真っ白になった。原因は let / const が宣言の行までは使えないルール（TDZ）。</div>
 <h2>何が起きたか</h2>
 <p>シンセサイザーのページを触っていたときのことです。保存タイマーまわりの変数をコードの後ろのほうに書き足したら、ページを開いた瞬間に画面が真っ白になりました。</p>
@@ -32,7 +32,16 @@ let saveTimer = null;               // ← まだ宣言の行に来ていない<
 <p>このバグは、起動した瞬間に落ちるので、画面を開けば気づけます。ただ、音を扱うページでは別の落とし穴がありました。音のノードをつなぎ忘れると、例外が出ずに無音になるだけです。そこで、起動から発音、描画までを通しで確かめる自動検査を用意しました。</p>
 <h2>学び</h2>
 <p>バグを1つ直すだけでなく、「なぜ起きたか」を、次に似たコードを書くときの前提として持っておくことが大事でした。開発は、直した瞬間よりも、同じ間違いを繰り返さないほうがずっと難しいです。</p>
+<h2>読者向けの検証例：起動順序だけを変える</h2>
+<p>上の失敗例をブラウザの開発者ツールのコンソール、または Node.js で別々のファイルとして実行します。宣言位置を変えた次の例では、最後のメッセージまで到達するはずです（実サイトのコードを簡略化した例）。</p>
+<pre><code>let saveTimer = null;
+function start() { save(); }
+function save() { clearTimeout(saveTimer); }
+start();
+console.log("start completed");</code></pre>
+<ul><li>修正前：ReferenceError が出て、起動後に置いた処理に到達しません。</li><li>修正後：start completed が表示されることを確認します。</li><li>実際のページ：最初の表示だけでなく、最初の操作・保存・再読み込みまで進めてください。起動順序の修正が別機能の初期値を変えていないかも確認します。</li></ul>
+<p>音を扱うページの場合は、画面表示の検査とは別に、利用者操作後に発音が開始されることを確かめます。<a href="/main/synth-eq.html">グラフィックEQ＆シンセサイザー</a>はそのようなページの例です。</p>
 </article>
 <nav class="pn" aria-label="前後の記事"><a href="/articles/image-shrink-vanished-art.html">← 画像を軽くしたら、絵が消えた話</a><a href="/articles/service-worker-failed-to-fetch.html">エラーが出ないまま止まる通信 →</a></nav>
-<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成し、検証例の編集にはAIアシスタントを使用しています。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
 </main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

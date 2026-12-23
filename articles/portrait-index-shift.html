@@ -12,7 +12,7 @@
 <header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
 <main><article>
 <h1>武将の顔が全員1つずつズレた日</h1>
-<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-14">2026-09-14</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-14">2026-09-14</time> ／ 加筆 <time datetime="2026-12-23">2026-12-23</time> ／ 分類: 開発記録</p>
 <div class="lead"><strong>要点：</strong>武将を一覧の途中に1人足したら、後ろの全員の顔が1つずつズレた。エラーは出ない。『末尾にだけ足す』を機械で守らせるようにした。</div>
 <h2>何が起きたか</h2>
 <p>戦国時代を舞台にしたゲームでは、たくさんの武将の顔を1枚の大きな画像（アトラス）にまとめ、そこから切り出して人物に順番に割り当てています。あるとき、新しい武将を1人追加することになりました。データの一覧に、分かりやすい場所（真ん中あたり）へ挿し込んだところ、その武将より後ろに並んでいた人たち全員の顔が、1人分ずつ隣の人の顔に入れ替わってしまいました。</p>
@@ -27,7 +27,18 @@
 <p>あわせて、画像の切り出し位置を数値のまま直書きしている箇所を、全ゲームから洗い出す警告の検査も用意しました。</p>
 <h2>学び</h2>
 <p>「順番」に意味を持たせる設計は便利な反面、途中に1つ差し込むだけで、見えない連鎖崩れを起こします。ルールは紙に書くだけでなく、機械にも守らせる。これがこの件の結論です。</p>
+<h2>読者向けの検証例：配列の先頭一致を確かめる</h2>
+<p>キャラクターA・B・Cの絵がそれぞれスロット0・1・2にあるとします。新しいXをBの前に挿すと、BとCが別スロットにずれます。アトラスの既存の絵を移さない場合、次のような検査が役立ちます（説明用）。</p>
+<pre><code>const oldIds = ["A", "B", "C"];
+const samePrefix = next =&gt; oldIds.every(
+  (id, i) =&gt; next[i] === id
+);
+console.log(samePrefix(["A", "B", "C", "X"])); // true
+console.log(samePrefix(["A", "X", "B", "C"])); // false
+console.log(samePrefix(["A", "B"]));          // false</code></pre>
+<p>末尾追加が正しい前提のデータには、この判定で3つのパターンを試します。ただしIDの重複、画像の割り当て自体の間違いも別途確認する必要があります。並び替えが必要なら、安定したIDとスロット番号を別々に管理する方法も検討できます。</p>
+<p>このサイトの実際の<a href="https://github.com/hifukasawa77-lgtm/main/blob/main/scripts/verify-known-bug-patterns.mjs">既知バグパターン検査</a>は、対象配列を登録して比較しています。</p>
 </article>
 <nav class="pn" aria-label="前後の記事"><a href="/articles/one-byte-sri.html">← たった1バイトでページが死んだ話</a><a href="/articles/castles-floating-on-sea.html">城が海の上に浮いていた話 →</a></nav>
-<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成し、検証例の編集にはAIアシスタントを使用しています。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
 </main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

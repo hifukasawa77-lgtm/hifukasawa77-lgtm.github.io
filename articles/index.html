@@ -13,6 +13,7 @@
 <main>
 <h1>開発記録</h1>
 <p>ブラウザゲームや便利ツールを作る中で、実際に踏んだ不具合の記録です。共通するのは、エラーも例外も出ないまま壊れていた、という点です。原因と直し方、そして同じ失敗を繰り返さないために作った自動検査を書いています。</p>
+<p>症状から調べたい方は、各記事の「読者向けの検証例」を使って、修正前後で何を見ればよいか確認できます。実際のゲーム・ツールの操作は<a href="/guides.html">使い方ガイド</a>へ。</p>
 <a class="card" href="/articles/image-shrink-vanished-art.html"><strong>画像を軽くしたら、絵が消えた話</strong><br><span class="meta">2026-09-10</span><br>画像を小さくしたら、マーカーの絵が黙って消えた。404も例外も出ない。原因は『切り出す位置』を画素数で固定していたこと。割合で持たせ、検査で守るようにした。</a>
 <a class="card" href="/articles/tdz-blank-page.html"><strong>魔法の呪文が動かなくなった日</strong><br><span class="meta">2026-09-11</span><br>保存タイマーの変数を後ろに書き足したら、ページを開いた瞬間に真っ白になった。原因は let / const が宣言の行までは使えないルール（TDZ）。</a>
 <a class="card" href="/articles/service-worker-failed-to-fetch.html"><strong>エラーが出ないまま止まる通信</strong><br><span class="meta">2026-09-12</span><br>大きなデータの取得が途中で止まり、画面には『Failed to fetch』の一行だけ。原因は、Service Worker が自分のサイト以外の通信まで受け止めていたこと。</a>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="hideの部屋のQRスキャナー、レシートOCR家計簿、AI将棋を初めて使う方向けの操作ガイド。練習用の入力例、確認手順、保存や通信の注意点。">
+<link rel="canonical" href="https://hifukasawa77-lgtm.github.io/guides.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>無料ツール・ゲームの使い方ガイド｜hideの部屋</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf5;color:#292524;font:16px/1.9 system-ui,sans-serif}header,main,footer{max-width:820px;margin:auto;padding:24px}header{border-bottom:1px solid #e7ded5;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}header a{font-weight:800;color:#7134a6}h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.4;margin:8px 0 12px}h2{font-size:1.25rem;margin:28px 0 8px;padding-left:10px;border-left:4px solid #7134a6}p{margin:0 0 14px}a{color:#542b8b;text-underline-offset:.16em}a:focus-visible{outline:3px solid #167d8b;outline-offset:4px}ul{padding-left:1.3em}li{margin:.5em 0}pre{background:#292524;color:#fafaf9;padding:14px;border-radius:10px;overflow-x:auto;font:14px/1.6 ui-monospace,monospace;white-space:pre}.meta{color:#5f5370;font-size:.92rem}.lead{background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:16px 18px}.card{display:block;background:#fff;border:1px solid #e7ded5;border-radius:14px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}.card strong{color:#542b8b}.card:hover{border-color:#7134a6}nav.pn{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:28px}footer{border-top:1px solid #e7ded5;color:#57534e}footer nav{display:flex;gap:12px;flex-wrap:wrap}footer a{padding:8px 0}
+</style>
+</head><body>
+<header><a href="/">hideの部屋 / hide's Room</a><a href="/main/">作品一覧 / Works</a></header>
+<main>
+<h1>無料ツール・ゲームの使い方ガイド</h1>
+<p class="meta">運営者: hide ／ <time datetime="2026-12-23">2026-12-23</time> ／ 公開画面・仕様に基づく操作ガイド（AIアシスタントで作成）</p>
+<p class="lead">いずれもブラウザで開ける作品です。初めて使う方が、個人情報や実際のお金を使わずに練習できるように、入力例と確認手順をまとめました。各機能の利用に必要な端末や許可、保存方法は異なります。</p>
+<nav aria-label="目次"><ul><li><a href="#qr">QRコードを作って読み取る</a></li><li><a href="#receipt">レシート家計簿で明細を確認する</a></li><li><a href="#shogi">AI将棋を一局指して棋譜を確認する</a></li></ul></nav>
+<section id="qr"><h2>QRコードを作って読み取る / QR Scanner</h2>
+<p>テキストをQRコードにして保存したいときや、手元の画像に含まれるコードを確認したいときに使います。まずは実在するURLやパスワードではなく、練習文字列で確かめましょう。</p>
+<ol><li><a href="/main/qr-scanner.html">QRスキャナーを開く / Open QR Scanner</a>。</li><li>「作る / Create」から「URL・テキスト」を選び、練習用に <code>HIDE-QR-TEST-123</code> と入力します。</li><li>コードが表示されたら「PNGで保存」を押します。次に「読み取る / Scan」に移り、「画像から」で保存したPNGを選びます。</li><li>読み取り結果が元の <code>HIDE-QR-TEST-123</code> と一文字ずつ一致することを確認します。カメラを使わなくても作成から読み取りまで練習できます。</li></ol>
+<h3>うまく読み取れない場合</h3><ul><li>コードの周囲を切り落とさず、白い余白が残った画像で試してください。</li><li>カメラで読むときだけアクセスを許可し、ピントが合う距離・明るさに調整します。許可できない場合は「画像から」を使えます。</li><li>QRコードの内容は信用できるとは限りません。読み取ったURLを開く前に、不審なドメインや個人情報入力画面でないか確認してください。</li></ul>
+<p>コードの読み取り・作成は端末内で行う設計です。Wi-Fi用QRにはネットワークのパスワードが含まれるため、共有するならゲスト用ネットワークを使い、画像を不用意に公開しないでください。</p>
+</section>
+<section id="receipt"><h2>レシート家計簿で明細を確認する / Receipt OCR Ledger</h2>
+<p>画像から明細を抽出する機能がありますが、OCRが間違える場合もあります。最初は「手入力で記録」で画面の流れを確かめると、読み取りの誤りとアプリの操作の問題を分けられます。</p>
+<ol><li><a href="/main/receipt-ocr.html">レシートOCR家計簿を開く / Open Receipt Ledger</a>。保存用パスワードを設定・入力します。練習でも本物のパスワードを使い回さないでください。</li><li>「手入力で記録」を選び、必要に応じて「行を追加」を押して、次の架空の明細を入力します。外税は0円（すべて税込と仮定）です。</li></ol>
+<table style="border-collapse:collapse;width:100%"><caption style="text-align:left">練習用の明細（実際の買い物ではありません）</caption><thead><tr><th scope="col" style="text-align:left;border-bottom:1px solid #aaa">品目</th><th scope="col" style="text-align:right;border-bottom:1px solid #aaa">個数</th><th scope="col" style="text-align:right;border-bottom:1px solid #aaa">単価</th><th scope="col" style="text-align:right;border-bottom:1px solid #aaa">小計</th></tr></thead><tbody><tr><td>りんご</td><td style="text-align:right">2</td><td style="text-align:right">120円</td><td style="text-align:right">240円</td></tr><tr><td>牛乳</td><td style="text-align:right">1</td><td style="text-align:right">180円</td><td style="text-align:right">180円</td></tr><tr><th scope="row" colspan="3" style="text-align:left;border-top:1px solid #aaa">支払合計</th><td style="text-align:right;border-top:1px solid #aaa"><strong>420円</strong></td></tr></tbody></table>
+<ol start="3"><li>「確認・編集」の画面で2品目と支払合計420円を確認します。数量、単価、外税の二重計上に注意してください。</li><li>練習ならここで止めても構いません。保存を試すときは練習用の記録と分かる店名を入力し、「家計簿に記録」を押して対象の購入月の集計を確認します。</li><li>実際のレシートを使う場合は撮影または写真選択から始め、暗めの机の上でレシート全体を撮ります。認識結果を原画像と見比べ、品目と支払合計が一致するまでは保存しないようにします。</li></ol>
+<h3>データを失わないために</h3><p>家計簿・下書きはブラウザ内で暗号化して保存されますが、ブラウザのサイトデータ削除や機種変更では失われることがあります。「暗号化バックアップ」を作り、パスワードを安全に保管してください。CSVの出力は暗号化されません。画像をOCRサーバーに送る仕組みではありませんが、ページ・OCRライブラリ・日本語モデルの取得に通信が発生します。詳しくはアプリ内の「保存とプライバシー」をお読みください。</p>
+</section>
+<section id="shogi"><h2>AI将棋の最初の一局 / AI Shogi</h2>
+<p>将棋の盤面で駒を動かし、対人・AI対局を試せます。はさみ将棋や将棋崩しもありますが、通常の将棋を始める場合はゲーム種別を先に確認してください。</p>
+<ol><li><a href="/main/shogi.html">AI将棋を開く / Open AI Shogi</a>。</li><li>ゲーム欄で「将棋」を選び、対局相手を対人または表示されているAIから選びます。</li><li>先手の番を確認し、自分の駒を選択して移動先を指定します。成れる場合に選択画面が出たら「成る」「成らない」を選びます。</li><li>「棋譜記録」で指し手が増えることを確認します。「コピー」で記録を控えられます。最初から試すときは「新規対局」を選びます。</li></ol>
+<h3>思った通りに動かないとき</h3><ul><li>自分の手番・ゲーム種別・選んだ駒を確認してください。通常の将棋とはさみ将棋はルールが異なります。</li><li>AIの指し手が終わるまで盤面を連打せず、手番の表示を確認します。</li><li>将棋の駒を動かす練習と対局相手の強さを比較することは別です。特定の棋士との同等性や棋力を保証するものではありません。</li></ul>
+</section>
+<h2>不具合を見つけたら / Report an issue</h2><p>使用した作品名、端末とブラウザ、操作の順番、期待する結果と実際の結果を、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>でお知らせください。レシート、パスワード、個人情報が写った画像は送らないでください。</p>
+<p><a href="/articles/">実際の開発不具合と対策を読む</a> ／ <a href="/main/#works">ゲーム一覧に戻る</a> ／ <a href="/main/#tools">ツール一覧に戻る</a></p>
+</main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">お問い合わせ</a></nav><small>© hide — 現在、広告は掲載していません。</small></footer></body></html>

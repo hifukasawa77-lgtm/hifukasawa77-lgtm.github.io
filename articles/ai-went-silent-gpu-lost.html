@@ -12,7 +12,7 @@
 <header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
 <main><article>
 <h1>AIが急に黙り込んだ日</h1>
-<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-16">2026-09-16</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-16">2026-09-16</time> ／ 加筆 <time datetime="2026-12-23">2026-12-23</time> ／ 分類: 開発記録</p>
 <div class="lead"><strong>要点：</strong>モデルの読み込みは成功したのに、最初の質問に答えない。原因は、画面が消えるだけでGPUとの接続が切れること。質問の前に確かめ、静かに載せ直す作りにした。</div>
 <h2>何が起きたか</h2>
 <p>スマホの中だけで動く AI チャット機能を作ったときの話です。モデルの読み込みには数分かかりますが、無事に終わり、「さあ質問できますよ」という画面が出ました。ところが、最初の質問を送ると、AI は何も答えず、画面が固まったようになりました。</p>
@@ -27,7 +27,11 @@
 <p>「GPU が切れた」という判定を広げすぎないことも大事です。通信の失敗やシェーダーのコンパイル失敗まで同じように扱うと、直しようのない失敗を何度も載せ直すことになります。広げてよいのは、起動に成功したあとの質問の段階だけにしました。</p>
 <h2>学び</h2>
 <p>「動いているように見える瞬間」と「実際に動く瞬間」がずれる仕組みは、一番気づきにくい失敗を生みます。どのタイミングで確かめるべきかを見極めることが、直すことと同じくらい大事でした。</p>
+<h2>読者向けの検証例：起動成功と応答成功を分ける</h2>
+<p>ローカルAIの読み込みには時間や端末のメモリが必要です。既に読み込みが可能な対応端末で、<a href="/main/zero-1-mobile.html">ZERO-1 Mobile</a>を利用する場合を想定します。検証は新しい練習用の会話で行い、質問や個人情報を不具合報告にそのまま添付しないでください。</p>
+<ol><li>読み込みが終わったら「こんにちは」と入力し、1回目の応答が返るかを記録します。</li><li>一度ほかのアプリに切り替えてから戻り、2回目の短い質問を送ります。正常応答・復旧中表示・再読み込み案内・無反応を区別して記録します。</li><li>失敗した場合は、端末とブラウザ、起動までの結果、エラー表示、復帰操作後の結果を記録します。通信の失敗とGPU切断を混同しないようにします。</li></ol>
+<p>期待結果は、正常なら応答し、GPUが失われた場合には回復処理を試み、回復できなければ操作可能な案内を出すことです。画面切り替えで必ずGPUが失われるわけではありません。この手順だけでは端末ごとの互換性や故障注入試験を代替できません。</p>
 </article>
 <nav class="pn" aria-label="前後の記事"><a href="/articles/castles-floating-on-sea.html">← 城が海の上に浮いていた話</a><span></span></nav>
-<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成し、検証例の編集にはAIアシスタントを使用しています。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
 </main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

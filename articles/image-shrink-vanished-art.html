@@ -12,7 +12,7 @@
 <header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
 <main><article>
 <h1>画像を軽くしたら、絵が消えた話</h1>
-<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-10">2026-09-10</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-10">2026-09-10</time> ／ 加筆 <time datetime="2026-12-23">2026-12-23</time> ／ 分類: 開発記録</p>
 <div class="lead"><strong>要点：</strong>画像を小さくしたら、マーカーの絵が黙って消えた。404も例外も出ない。原因は『切り出す位置』を画素数で固定していたこと。割合で持たせ、検査で守るようにした。</div>
 <h2>何が起きたか</h2>
 <p>サイトの容量を減らすために、ゲームで使っている画像をすべて小さく圧縮し直したことがあります。作業はすぐ終わり、「よし、軽くなった」と一安心しました。ところが実際にゲームを開くと、地図の上にあるはずのマーカー（目印の絵）がところどころ消えていました。</p>
@@ -29,7 +29,17 @@
 <p>そこで、守れているかを確かめる自動検査を足しました。画像の形式が方針から外れていないかを調べる検査と、全ページで参照している画像が実在するか、実際にページを開いて404が出ないかを調べる検査です。まだ git に入れていない新しいファイルも対象にしています。</p>
 <h2>学び</h2>
 <p>「エラーが出ない」は「うまくいっている」の意味ではありません。一番怖いのは、何も言わずに黙って壊れることでした。画像を軽くする作業のような「見た目は変えない」変更ほど、変わっていないことを機械で確かめる必要があります。</p>
+<h2>読者向けの検証例：切り出し範囲を計算する</h2>
+<p>元画像が100×100で、右下の25×25を切り出すとします。画像を50×50に縮めた場合、元の座標75,75をそのまま使うと、画像の外を指します。元の実寸と現在の実寸を別に持たせて計算します（数値は説明用です）。</p>
+<pre><code>function scaleRect([x, y, w, h], ow, oh, nw, nh) {
+  return [x * nw / ow, y * nh / oh,
+          w * nw / ow, h * nh / oh];
+}
+console.log(scaleRect([75, 75, 25, 25], 100, 100, 50, 50));
+// [37.5, 37.5, 12.5, 12.5]</code></pre>
+<p>修正前は座標75が現在の幅・高さ50を超えます。修正後は四辺が画像内に収まります。画像を読み込んだあとに naturalWidth / naturalHeight を使って検査し、透明画像なら透明部分以外に実際の描画が残るかも確認してください。四辺が収まっているだけでは、正しい絵が描かれたことまでは証明できません。</p>
+<p>実装時の記録と自動検査の考え方は<a href="https://github.com/hifukasawa77-lgtm/main/blob/main/CLAUDE.md">公開開発ノート（画像アセットの方針）</a>、<a href="https://github.com/hifukasawa77-lgtm/main/blob/main/scripts/verify-asset-format.mjs">画像形式の検査</a>にもあります。形式・解像度・実画面の3つを分けて確認するのがポイントです。</p>
 </article>
 <nav class="pn" aria-label="前後の記事"><span></span><a href="/articles/tdz-blank-page.html">魔法の呪文が動かなくなった日 →</a></nav>
-<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成し、検証例の編集にはAIアシスタントを使用しています。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
 </main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>
