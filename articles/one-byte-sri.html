@@ -12,7 +12,7 @@
 <header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
 <main><article>
 <h1>たった1バイトでページが死んだ話</h1>
-<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-13">2026-09-13</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-13">2026-09-13</time> ／ 加筆 <time datetime="2026-12-23">2026-12-23</time> ／ 分類: 開発記録</p>
 <div class="lead"><strong>要点：</strong>外部ライブラリの証明用文字列が1バイト短く、ブラウザが中身の正しいファイルまで黙ってブロックしていた。値の長さを機械で確かめるようにした。</div>
 <h2>何が起きたか</h2>
 <p>外部の便利なライブラリを CDN（ファイル配布サービス）から読み込むとき、「このファイルは改ざんされていない」と証明する短い文字列を一緒に指定できます。SRI（Subresource Integrity）の integrity 属性です。</p>
@@ -31,7 +31,14 @@ openssl dgst -sha384 -binary package/&lt;CDNパスと同じファイル&gt; | op
 <p>入れたあとは、実際に通るかも確かめます。npm から取った同じバイト列を CDN の URL として返し、検証が通ることを見ます。そのうえで、1バイト改ざんして、ブロックされることまで確認します。ハッシュを間違えると、ページが丸ごと死ぬからです。</p>
 <h2>学び</h2>
 <p>目に見える「ついている・ついていない」だけでなく、値そのものが正しいかを機械的に確かめる仕組みがないと、壊れたまま、時間だけが過ぎていきます。</p>
+<h2>読者向けの検証例：長さと一致を別々に確かめる</h2>
+<p>手元で自分が作った空でないテキストファイルを test.js として保存し、以下を実行します。外部から取得したファイルを実行する必要はありません。</p>
+<pre><code>openssl dgst -sha384 -binary test.js | wc -c
+# 期待する値は 48
+openssl dgst -sha384 -binary test.js | openssl base64 -A</code></pre>
+<p>次に test.js の末尾に1文字足し、同じハッシュ計算を実行します。出力長は同じ48バイトでも、値が変わることが分かります。形式が正しいことと、実際の配信ファイルに一致することは別です。</p>
+<ul><li>確認1：方式とデコード後のバイト長を確認します。</li><li>確認2：信頼できる固定バージョンの配信ファイルのバイト列で値を再計算します。npmとCDNで変換などがある場合は同じバイト列とは限らないので照合してください。</li><li>確認3：ブラウザ実行時にブロックされないか、機能が動くか確かめます。ハッシュが一致しないからといって integrity を無条件に外さないようにします。</li></ul>
 </article>
 <nav class="pn" aria-label="前後の記事"><a href="/articles/service-worker-failed-to-fetch.html">← エラーが出ないまま止まる通信</a><a href="/articles/portrait-index-shift.html">武将の顔が全員1つずつズレた日 →</a></nav>
-<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成し、検証例の編集にはAIアシスタントを使用しています。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
 </main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>

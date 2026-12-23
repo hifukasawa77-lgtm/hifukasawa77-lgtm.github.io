@@ -12,7 +12,7 @@
 <header><a href="/">hideの部屋 / hide's Room</a><a href="/articles/">開発記録の一覧</a></header>
 <main><article>
 <h1>城が海の上に浮いていた話</h1>
-<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-15">2026-09-15</time> ／ 加筆 <time datetime="2026-12-20">2026-12-20</time> ／ 分類: 開発記録</p>
+<p class="meta">執筆: hide ／ 初出 <time datetime="2026-09-15">2026-09-15</time> ／ 加筆 <time datetime="2026-12-23">2026-12-23</time> ／ 分類: 開発記録</p>
 <div class="lead"><strong>要点：</strong>拠点の印が海の上に浮いていた。地図の切り取り設定が2か所にあり、数値が食い違っていた。陸か海かを機械で判定する検査で守るようにした。</div>
 <h2>何が起きたか</h2>
 <p>幕末を舞台にしたゲームの地図には、各地の拠点（藩や都市）を示す印を置いています。地図の背景画像と、印の座標という2種類のデータを組み合わせて表示する仕組みです。</p>
@@ -27,7 +27,16 @@
 <ul><li>画素1つ1つで判定しない。この地図は写実的な絵で、谷の影・街道・河川が海に近い色に落ちる。13×13画素のブロックの平均で判定する</li><li>地図の敷き方は contain（全体が入る）に固定する。cover（画面を埋める）にすると、画面の縦横比によっては横が最大48%も切り取られ、1440×900以下では、萩・佐賀・鹿児島が枠の外に出てしまう。上下に余白が出ても、全拠点を見せる方を選んだ</li><li>地図の北西にある雲は、陸と誤判定される。ただし拠点は1つもその範囲にないので、実害はない。判定のしきい値を変えたときは、実際の描画位置の検査結果で校正する</li></ul>
 <h2>学び</h2>
 <p>同じ情報を2か所に置くと、いつか必ずどちらかだけが更新されて、ずれます。可能な限り、正しい情報の置き場所は1つにする。置き場所が2つ必要なら、一致しているかを機械に確かめさせる。この件ではそう決めました。</p>
+<h2>読者向けの検証例：背景とマーカーを同じ変換で置く</h2>
+<p>説明用に、横200×縦100の地図を正方形300×300の枠に中央揃えの contain で表示し、元画像の点(50,25)を重ねます。まず倍率は min(300 / 200, 300 / 100) = 1.5、表示画像は300×150です。上下に75ずつ余白が残ります。</p>
+<pre><code>const k = Math.min(300 / 200, 300 / 100);
+const offsetX = (300 - 200 * k) / 2;
+const offsetY = (300 - 100 * k) / 2;
+console.log([offsetX + 50 * k, offsetY + 25 * k]);
+// [75, 112.5]</code></pre>
+<p>マーカーの画面座標は(75,112.5)になるはずです。背景だけを中央に寄せてマーカーの変換に余白を入れなければ、y座標が75ずれます。画面の横幅を変えたときにも同じ計算を行い、枠内の既知の地点で位置合わせを確認します。</p>
+<p>画像の背景が縮小されたとき、正しい位置の判定には単純な「画面内にある」だけでなく、地図上で期待する地点に重なっているかを確かめる必要があります。描画後の検査例は<a href="https://github.com/hifukasawa77-lgtm/main/blob/main/CLAUDE.md">公開開発ノート</a>に記録しています。</p>
 </article>
 <nav class="pn" aria-label="前後の記事"><a href="/articles/portrait-index-shift.html">← 武将の顔が全員1つずつズレた日</a><a href="/articles/ai-went-silent-gpu-lost.html">AIが急に黙り込んだ日 →</a></nav>
-<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成しました。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
+<p class="meta" style="margin-top:24px">この記事は、サイト「hideの部屋」の開発で実際に起きた不具合の記録です。この記事は、hide が Claude Code（AI）と共同で作成し、検証例の編集にはAIアシスタントを使用しています。内容に誤りや不明な点があれば、<a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a>までお知らせください。</p>
 </main><footer><nav aria-label="サイト案内"><a href="/">案内ページ</a><a href="/articles/">開発記録の一覧</a><a href="/main/#about">運営者</a><a href="/main/privacy.html">プライバシーポリシー</a><a href="/main/credits.html">クレジット・権利表記</a><a href="https://github.com/hifukasawa77-lgtm/main/issues">GitHub Issues</a></nav><small>© hide — 非商用・無料作品の案内ページ（現在、広告は掲載していません）</small></footer></body></html>
