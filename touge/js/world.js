@@ -3,11 +3,11 @@ import { THREE, U, Tex, Geo, patch, rng, noise2, clamp, lerp, smooth, canvasTex,
 
 const NF = 'uniform sampler2D uNoise;uniform float uWet,uAutumn,uNight;';
 /* ---------- 地形 ---------- */
-function terrainMaterial(theme) {
+function terrainMaterial(theme, sea) {
   const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, vertexColors: true, map: Tex.leaves, normalMap: Tex.leaves_n });
-  return patch(m, { key: 'terrain' + theme, uniforms: { tMoss: { value: Tex.moss }, tMossN: { value: Tex.moss_n }, tRock: { value: Tex.rock }, tRockN: { value: Tex.rock_n }, uOpen: { value: theme === 'open' ? 1 : 0 } },
+  return patch(m, { key: 'terrain' + theme, uniforms: { tMoss: { value: Tex.moss }, tMossN: { value: Tex.moss_n }, tRock: { value: Tex.rock }, tRockN: { value: Tex.rock_n }, uOpen: { value: theme === 'open' ? 1 : 0 }, uSea: { value: sea } },
     vpars: 'varying vec3 vWP,vWN;', v: [['#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvWN=normal;'], ['#include <begin_vertex>', '#include <begin_vertex>\nvWP=position;']],
-    fpars: NF + 'varying vec3 vWP,vWN;uniform sampler2D tMoss,tMossN,tRock,tRockN;uniform float uOpen;vec3 gN;float gR;',
+    fpars: NF + 'varying vec3 vWP,vWN;uniform sampler2D tMoss,tMossN,tRock,tRockN;uniform float uOpen,uSea;vec3 gN;float gR;',
     f: [['#include <map_fragment>', `
       vec3 wn=normalize(vWN);vec2 p=vWP.xz;float can=vColor.r,wear=vColor.g;
       vec4 n1=texture2D(uNoise,p/61.),n2=texture2D(uNoise,p/11.);
@@ -33,12 +33,15 @@ function terrainMaterial(theme) {
       cg*=.45+cr*3.4+c3*.35;
       col=mix(col,cg,can);gN=mix(gN,(texture2D(tMossN,p/95.).xyz*2.-1.)*vec3(1.6,1.6,1.),can);
       gR=mix(.92,.62,uWet*(1.-can));col*=mix(1.,.62,uWet*(1.-can));
+      // 海: 標高0m付近は水面にする
+      float sea=1.-smoothstep(uSea+.3,uSea+1.6,vWP.y);if(sea>0.){vec2 w=(texture2D(tMossN,p/37.).xy+texture2D(tMossN,p.yx/149.).xy-1.)*.10;
+        col=mix(col,mix(vec3(.006,.030,.042),vec3(.010,.052,.058),texture2D(uNoise,p/900.).r),sea);gN=mix(gN,vec3(w,1.),sea);gR=mix(gR,.24,sea);}
       diffuseColor.rgb=col;`],
     ['#include <color_fragment>', ''], ['#include <roughnessmap_fragment>', 'float roughnessFactor=gR;'],
     ['#include <normal_fragment_maps>', `{vec3 T=normalize(vec3(1.,0.,0.)-wn*wn.x),B=cross(T,wn);normal=normalize((viewMatrix*vec4(normalize(wn*max(gN.z,.2)+T*gN.x*.9+B*gN.y*.9),0.)).xyz);}`]] });
 }
 export async function buildTerrain(tr, theme, q, group, prog) {
-  const mat = terrainMaterial(theme), forest = theme === 'open' ? .45 : 1, TS = 96;
+  const seaY = -tr.info.base, mat = terrainMaterial(theme, seaY), forest = theme === 'open' ? .45 : 1, TS = 96;
   const canopy = (x, z, d) => { const t = smooth(120, 230, d); return t <= 0 ? 0 : t * forest * smooth(.32, .5, noise2(x / 260, z / 260) + (theme === 'open' ? 0 : .3)); };
   const x0 = tr.near.x0, z0 = tr.near.z0, W = (tr.near.nx - 1) * tr.near.res, D = (tr.near.nz - 1) * tr.near.res, I = Math.floor(W / TS), J = Math.floor(D / TS);
   const minD = new Float32Array(I * J).fill(1e9);
@@ -49,7 +52,7 @@ export async function buildTerrain(tr, theme, q, group, prog) {
       const x = tx + (i - 1) * c, z = tz + (j - 1) * c, k = j * M + i;
       if (near) { H[k] = tr.height(x, z); const l = tr.nearest(x, z, 24); if (l) Wr[k] = 1 - smooth(5, 9, l.ad); }
       else H[k] = tr.natural(x, z);
-      if (c > 5) { const nr = tr.limbs(x, z, 240)[0], cn = canopy(x, z, nr ? nr.ad : 999); C[k] = cn; H[k] += cn * (5 + 9 * noise2(x / 9, z / 9)); }
+      if (c > 5) { const nr = tr.limbs(x, z, 240)[0], cn = H[k] < seaY + 3 ? 0 : canopy(x, z, nr ? nr.ad : 999); C[k] = cn; H[k] += cn * (5 + 9 * noise2(x / 9, z / 9)); }
     }
     const n = N + 1, tot = n * n + 4 * n, P = new Float32Array(tot * 3), Nn = new Float32Array(tot * 3), Co = new Float32Array(tot * 3), UV = new Float32Array(tot * 2), ix = [];
     const put = (o, i, j, dy) => { const k = (j + 1) * M + i + 1; P[o * 3] = tx + i * c; P[o * 3 + 1] = H[k] + dy; P[o * 3 + 2] = tz + j * c; let nx = H[k - 1] - H[k + 1], nz = H[k - M] - H[k + M], ny = 2 * c; const l = Math.hypot(nx, ny, nz); Nn[o * 3] = nx / l; Nn[o * 3 + 1] = ny / l; Nn[o * 3 + 2] = nz / l; Co[o * 3] = C[k]; Co[o * 3 + 1] = Wr[k]; };
@@ -67,7 +70,7 @@ export async function buildTerrain(tr, theme, q, group, prog) {
   for (let j = 0; j < f.nz; j++) for (let i = 0; i < f.nx; i++) {
     const k = j * f.nx + i, x = f.x0 + i * f.res, z = f.z0 + j * f.res, y = f.h[k], inn = Math.min(x - x0, x0 + I * TS - x, z - z0, z0 + J * TS - z), h = q2 => f.h[clamp(q2, 0, f.h.length - 1)];
     P[k * 3] = x; P[k * 3 + 1] = y - (inn > 0 ? 14 : 0); P[k * 3 + 2] = z; const nx = h(k - 1) - h(k + 1), nz = h(k - f.nx) - h(k + f.nx), ny = 2 * f.res, l = Math.hypot(nx, ny, nz); N[k * 3] = nx / l; N[k * 3 + 1] = ny / l; N[k * 3 + 2] = nz / l;
-    const steep = smooth(.997, .96, ny / l); C[k * 3] = theme === 'open' ? steep * .7 : .25 + .75 * steep;
+    const steep = smooth(.997, .96, ny / l); C[k * 3] = f.h[k] < seaY + 3 ? 0 : theme === 'open' ? steep * .7 : .25 + .75 * steep;
     if (i < f.nx - 1 && j < f.nz - 1) { if (x > bx0 && x + f.res < bx1 && z > bz0 && z + f.res < bz1) continue; ix.push(k, k + f.nx, k + 1, k + 1, k + f.nx, k + f.nx + 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(f.nx * f.nz * 2), 2)); g.setIndex(ix);
