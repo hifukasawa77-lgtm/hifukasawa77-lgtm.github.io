@@ -3,8 +3,8 @@ import { THREE, U, clamp } from './core.js';
 
 export const TIMES = {
   dawn: { name: '朝霧', el: 9, az: 70, sunI: 5.2, exp: 1.15, cloud: .42, fog: .0052, fogK: .009, haze: 1.5, env: 1.0, night: 0 },
-  day: { name: '昼', el: 47, az: 140, sunI: 9.5, exp: .86, cloud: .46, fog: .00009, fogK: .0012, haze: 1, env: 1.0, night: 0 },
-  dusk: { name: '夕暮れ', el: 6.5, az: 250, sunI: 6.2, exp: 1.12, cloud: .5, fog: .00022, fogK: .0025, haze: 1.8, env: 1.0, night: 0 },
+  day: { name: '昼', el: 47, az: 140, sunI: 9.5, exp: .86, cloud: .46, fog: .000036, fogK: .0007, haze: 1, env: 1.0, night: 0 },
+  dusk: { name: '夕暮れ', el: 6.5, az: 250, sunI: 6.2, exp: 1.12, cloud: .5, fog: .00011, fogK: .0014, haze: 1.8, env: 1.0, night: 0 },
   night: { name: '夜', el: 38, az: 200, sunI: .42, exp: 2.0, cloud: .38, fog: .00022, fogK: .003, haze: 1, env: 1, night: 1 },
 };
 const FS = `
@@ -71,12 +71,12 @@ export class Sky {
     this.sun = new THREE.DirectionalLight(0xffffff, 1); scene.add(this.sun, this.sun.target);
     this.pm = new THREE.PMREMGenerator(renderer);
   }
-  bake(key, wet, seed, size = 2048) {
+  bake(key, wet, seed, size = 2048, look = {}) {
     const T = this.T = { ...TIMES[key] }, u = this.quad.material.uniforms, d = Math.PI / 180;
     const S = U.uSun.value.set(Math.cos(T.el * d) * Math.cos(T.az * d), Math.sin(T.el * d), Math.cos(T.el * d) * Math.sin(T.az * d)); this.dir = S.clone();
     if (this.rt) { this.rt.dispose(); this.env.dispose(); }
     this.rt = new THREE.WebGLRenderTarget(size, size / 2, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping });
-    u.uS.value.copy(S); u.uCloud.value = T.cloud + (seed % 5) * .025; u.uHaze.value = T.haze; u.uNightK.value = T.night; u.uSeed.value = seed * 1.7; u.uOver.value = wet ? (T.night ? .8 : .93) : 0;
+    u.uS.value.copy(S); u.uCloud.value = T.cloud + ((look.cloud ?? .46) - .44); u.uHaze.value = T.haze * (look.haze ?? 1); T.fog *= look.haze ?? 1; u.uNightK.value = T.night; u.uSeed.value = seed * 1.7; u.uOver.value = wet ? (T.night ? .8 : .93) : 0;
     const r = this.r, H = size / 2, N = 8; r.setRenderTarget(this.rt); this.rt.scissorTest = true;
     for (let i = 0; i < N; i++) { this.rt.scissor.set(0, i * H / N, size, H / N); r.setRenderTarget(this.rt); r.render(this.qs, this.cam); r.getContext().flush(); }
     this.rt.scissorTest = false; this.rt.scissor.set(0, 0, size, H); r.setRenderTarget(null);

@@ -81,25 +81,29 @@ function billMat(atlas) {
 const KU = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) };
 
 export async function buildForest(tr, info, renderer, q, group, prog, autumn) {
-  const K = kit(), theme = info.theme, r = rng(info.key.length * 991 + 5); for (const s of K) { s.lg ||= s.g.L.build(); s.bg ||= s.g.B.build(); }
+  const K = kit(), theme = info.theme, r = rng(info.key.length * 991 + 5), LK = tr.look, PV = []; { let a = 0; for (const w of LK.trees) PV.push(a += w); PV.forEach((v, i) => PV[i] = v / a); } for (const s of K) { s.lg ||= s.g.L.build(); s.bg ||= s.g.B.build(); }
   K.forEach((s, i) => KU.value[i].set(s.g.R, s.g.H, 0, 0)); LOD.value.set(q.lod, 0); const atlas = K.atlas ||= bakeAtlas(renderer, K, q.atlas);
   const T = [], cellS = 16, grid = new Map();
-  const mix = { mixed: [.5, .5], broad: [.22, .74], conifer: [.72, .22], open: [.12, .8] }[theme];
+  const conW = PV[2];
   const add = (x, z, l, big) => {
-    const f = Math.round(l ? l.f : 0), patchy = noise2(x / 70 + 9, z / 70), cedarN = noise2(x / 130 + 31, z / 130 + 8); if (theme === 'open' && (l && l.ad < 60 ? patchy < .60 : patchy < .55)) return;
-    let v; const c = cedarN < .5 + (mix[0] - .5) * .75 ? (r() < .88) : (r() < .06); if (c) v = r() * 3 | 0; else { const u = r(); v = u < .34 ? 3 : u < .62 ? 4 : u < .80 ? 5 : u < .88 + (info.lat > 36.3 ? .05 : -.03) ? 6 : 7; }
-    if (theme === 'open') v = r() < .7 ? 7 : 5; if (l && l.ad < 9.5 && v < 5 && v > 2) v = r() < .6 ? 7 : 5;
-    const s = lerp(.74, 1.22, r()) * (theme === 'open' ? .8 : 1), y = tr.height(x, z) - .15, t = [0, 0, 0]; const au = autumn ? smooth(.25, .6, noise2(x / 45, z / 45) * .6 + r() * .5) : 0, h = r();
+    const W = tr.cover(x, z), forest = W[0], op = W[1] + W[6], ow = W[1] + W[2] + W[6]; if (r() > (forest * LK.dens + op * .045 + W[2] * .02 + W[4] * .10 + W[5] * .02)) return; if (W[3] > .15) return; for (const m of MK) { const q = Math.hypot(x - m.x, z - m.z); if (q < 14 || q < 62 && r() < .72) return; }
+    const cedarN = noise2(x / 130 + 31, z / 130 + 8), alt = tr.natural(x, z) + info.base; let v; const c = cedarN < .5 + (conW - .5) * .8 ? r() < .9 : r() < conW * .25;
+    if (c && conW > 0) { const u = r() * conW; v = u < PV[0] ? 0 : u < PV[1] ? 1 : 2; } else { const u = conW + r() * (1 - conW); v = 3; while (v < 7 && u > PV[v]) v++; }
+    if (LK.birch && v > 2 && alt > LK.birch && r() < .55) v = 6; if (ow > .5) v = r() < .65 ? 7 : c ? 2 : 6 - (LK.trees[6] ? 0 : 1);
+    if (l && v > 2 && v < 7) { const q = l.ad - tr.hw[clamp(Math.round(l.f), 0, tr.n - 1)]; if (q < 4.6) v = 7; else if (q < 7.5 && v < 5) v = r() < .5 ? 7 : 5; }
+    const s = lerp(.74, 1.22, r()) * (ow > .4 ? .72 : 1), y = tr.height(x, z) - .15, t = [0, 0, 0]; const au = autumn ? smooth(.25, .6, noise2(x / 45, z / 45) * .6 + r() * .5) : 0, h = r();
     if (v < 3) { t[0] = lerp(.62, .82, h); t[1] = lerp(.92, 1.08, r()); t[2] = lerp(.46, .60, r()); }
     else if (v === 6) { t[0] = autumn ? 1.75 : .92; t[1] = autumn ? 1.12 : 1.22; t[2] = autumn ? .10 : .30; }
     else { const g = [lerp(.72, 1.06, h), lerp(1.02, 1.2, r()), lerp(.24, .42, r())], a = h < .42 ? [2.6, .52, .10] : h < .75 ? [2.35, .95, .12] : [1.75, 1.18, .14]; for (let i = 0; i < 3; i++) t[i] = lerp(g[i], a[i], au); }
-    const b = lerp(.80, 1.16, r()); T.push({ x, y, z, s, v, yaw: r() * 6.283, w: r() < .5 ? -1 : 1, t: t.map(e => e * b) });
+    const b = lerp(.80, 1.16, r()); T.push({ x, y, z, s, v, yaw: r() * 6.283, w: r() < .5 ? -1 : 1, t: t.map((e, i) => e * b * LK.leaf[i]) });
   };
-  const step = 3, dens = q.trees; let L;
+  const step = 3, dens = q.trees; let L; const MK = (info.marks || []).filter(m => m.t === 'megane' || m.t === 'radar' || m.t === 'tower');
+  // 湖や街を見下ろす側は木を間引いて眺めを開ける
+  const lakeS = [-1, 1].map(e => { const o = new Uint8Array(tr.n); for (let i = 0; i < tr.n; i++) { let v = 0; for (const d of [24, 45, 70, 95]) { const x = tr.x[i] - tr.tz[i] * e * d, z = tr.z[i] + tr.tx[i] * e * d; if (tr.cover(x, z)[3] > .5) v = 1; } if (v) for (let j = Math.max(0, i - 5); j < Math.min(tr.n, i + 6); j++) o[j] = 1; } return o; });
   for (let i = 0; i < tr.n; i += 1) {
-    for (const e of [-1, 1]) { const wl = (e < 0 ? tr.wallL : tr.wallR)[i], sd = (e < 0 ? tr.sideL : tr.sideR)[i], d0 = tr.hw[i] + (wl > 0 ? 2.6 + wl * .25 : 2.7), n = 72 * step / (theme === 'open' ? 30 : 17) * dens; const cnt = Math.floor(n + r());
+    for (const e of [-1, 1]) { const wl = (e < 0 ? tr.wallL : tr.wallR)[i], sd = (e < 0 ? tr.sideL : tr.sideR)[i], d0 = tr.hw[i] + (wl > 0 ? 2.6 + wl * .25 : 2.7), n = 72 * step / 17 * dens; const cnt = Math.floor(n + r());
       for (let j = 0; j < cnt; j++) { const u = r(), d = d0 + u ** 1.25 * 74, s = i * step + r() * step, x = tr.x[i] - tr.tz[i] * e * d + tr.tx[i] * (s - i * step), z = tr.z[i] + tr.tx[i] * e * d + tr.tz[i] * (s - i * step); L = tr.nearest(x, z, 24); if (L) { const f = clamp(Math.round(L.f), 0, tr.n - 1), w2 = (L.d < 0 ? tr.wallL : tr.wallR)[f]; if (L.ad < tr.hw[f] + (w2 > 0 ? 2.4 + w2 * .25 : 2.5)) continue; }
-        const view = noise2(i * step / 210 + 5, e * 7.7); if (sd === -1 && view > .64 && d < 45) continue; add(x, z, L || { f: i, ad: d }); } }
+        const view = noise2(i * step / 210 + 5, e * 7.7); if (lakeS[e < 0 ? 0 : 1][i] && d < 85 && r() < .93) continue; if (sd === -1 && view > 1 - LK.view && d < 80 && r() < .96) continue; add(x, z, L || { f: i, ad: d }); } }
     if (i % 300 === 0) { prog(i / tr.n * .6); await tick(); }
   }
   // 遠景の木
@@ -118,10 +122,10 @@ export async function buildForest(tr, info, renderer, q, group, prog, autumn) {
   // 近景メッシュ
   const near = K.map(s => { const C = 260, mk = (g, m) => { const x = new THREE.InstancedMesh(g.clone(), m, C); x.geometry.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(C * 4), 4)); x.frustumCulled = false; x.receiveShadow = true; x.count = 0; group.add(x); return x; }; return { L: mk(s.lg, s.lm ||= leafMat(Tex[s.leaf], 0xffffff)), B: mk(s.bg, s.bm ||= barkMat(Tex[s.bark])) }; });
   /* 下草・低木 */
-  const V = [], bk = KIT.bush ||= [bush(21, 1.5, 1.2, 15), bush(22, .85, .8, 11), grassTuft(23)].map(b => b.L.build()), bm = KIT.bm ||= [leafMat(Tex.leaf_ash, 0xffffff), leafMat(Tex.leaf_oak, 0xffffff), leafMat(grassTex(), 0xffffff)], per = theme === 'open' ? 3.6 : 2.8;
+  const V = [], bk = KIT.bush ||= [bush(21, 1.5, 1.2, 15), bush(22, .85, .8, 11), grassTuft(23)].map(b => b.L.build()), bm = KIT.bm ||= [leafMat(Tex.leaf_ash, 0xffffff), leafMat(Tex.leaf_oak, 0xffffff), leafMat(grassTex(), 0xffffff)], per = 3.0;
   for (let i = 0; i < tr.n; i++) for (const e of [-1, 1]) { const wl = (e < 0 ? tr.wallL : tr.wallR)[i], c = Math.floor(per * q.under + r()); for (let j = 0; j < c; j++) { const d = tr.hw[i] + (wl > 0 ? 1.6 + wl * .18 : 1.35) + r() ** 1.7 * 11, a = r() * step, x = tr.x[i] - tr.tz[i] * e * d + tr.tx[i] * a, z = tr.z[i] + tr.tx[i] * e * d + tr.tz[i] * a, l = tr.nearest(x, z, 24), f = l ? clamp(Math.round(l.f), 0, tr.n - 1) : i, w2 = l ? (l.d < 0 ? tr.wallL : tr.wallR)[f] : 0; if (l && l.ad < tr.hw[f] + (w2 > 0 ? 1.5 + w2 * .18 : 1.3)) continue;
-      const near2 = d - tr.hw[i] < 3.4, u = r(), v = theme === 'open' ? (u < .8 ? 2 : 1) : near2 ? (u < .62 ? 2 : 1) : u < .45 ? 0 : u < .75 ? 1 : 2, s = lerp(.65, 1.35, r()) * (theme === 'open' && v === 2 ? 1.35 : 1), au = autumn && r() < .55; const y = w2 > 0 && l.ad < tr.hw[f] + 1.15 + w2 * .18 + 3.4 ? tr.surfY(f, 0) + w2 + (l.ad - tr.hw[f] - 1.47 - w2 * .18) / 3.08 * 1.6 - .06 : tr.height(x, z);
-      V.push({ x, y: Math.max(y, w2 > 0 ? -1e9 : y), z, s, v, yaw: r() * 6.283, t: v === 2 ? (au || theme === 'open' && r() < .45 ? [1.25, 1.0, .52] : [.80, .98, .40]) : au ? [1.6, .75, .18] : [.66, .92, .36] }); } }
+      const near2 = d - tr.hw[i] < 3.4, u = r(); if (tr.br[i] || tr.tn[i]) continue; const W = tr.cover(x, z), op = W[1] + W[6] > .4, sasa = op && (W[6] > .3 || LK.sasa) || LK.sasa > r() * 1.4; if (W[3] > .1 || W[2] > .5 && r() < .8 || W[4] > .5 && r() < .7) continue; const v = op ? (u < .86 ? 2 : 1) : near2 ? (u < .62 ? 2 : 1) : u < .45 ? 0 : u < .75 ? 1 : 2, s = lerp(.65, 1.35, r()) * (op && v === 2 ? sasa ? 1.15 : 1.35 : 1), au = autumn && r() < .55; const y = w2 > 0 && l.ad < tr.hw[f] + 1.15 + w2 * .18 + 3.4 ? tr.surfY(f, 0) + w2 + (l.ad - tr.hw[f] - 1.47 - w2 * .18) / 3.08 * 1.6 - .06 : tr.height(x, z);
+      V.push({ x, y: Math.max(y, w2 > 0 ? -1e9 : y), z, s, v, yaw: r() * 6.283, t: v === 2 ? (sasa ? [.62 + r() * .2, 1.12, .42] : au || op && r() < .45 ? [1.25, 1.0, .52] : [.80, .98, .40]) : au ? [1.6, .75, .18] : [.66, .92, .36] }); } }
   const vg = new Map(); V.forEach((t, i) => { const k = (Math.floor(t.x / 12) + 4096) * 8192 + Math.floor(t.z / 12) + 4096; let a = vg.get(k); if (!a) vg.set(k, a = []); a.push(i); });
   const under = bk.map((g, i) => { const C = [500, 900, 1700][i], x = new THREE.InstancedMesh(g.clone(), bm[i], C); x.geometry.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(C * 4), 4)); x.frustumCulled = false; x.receiveShadow = true; x.count = 0; group.add(x); return x; });
   let lx = 1e9, lz = 1e9; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();

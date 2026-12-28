@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>全国峠バトル</title>
-<meta name="description" content="榛名山、いろは坂、碓氷峠など実在する日本の18の峠を、地図と標高のデータから再現した無料の3Dレースゲーム。ライバルとのバトルとタイムアタック、昼夜・雨・紅葉の切り替えつき。">
+<meta name="description" content="榛名山、いろは坂、碓氷峠など実在する日本の18の峠を、地図と標高のデータから再現した無料の3Dレースゲーム。車は実在の車種17台を含む21台。ライバルとのバトルとタイムアタック、昼夜・雨・紅葉の切り替えつき。">
 <link rel="canonical" href="https://hifukasawa77-lgtm.github.io/touge/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,600;1,700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
@@ -21,7 +21,7 @@
   <section id="pick" aria-label="峠を選ぶ"><h2>峠を選ぶ</h2><div id="courses"></div></section>
   <section id="board" aria-label="選んだ峠">
     <div id="sign">
-      <div id="signtext"><p id="cpref"></p><h2 id="cname"></h2><p id="croad"></p></div>
+      <div id="signtext"><p id="cpref"></p><h2 id="cname"></h2><p id="croad"></p><p id="croute"></p></div>
       <svg id="cmap" viewBox="0 0 300 220" aria-hidden="true"></svg>
       <dl id="cstat"></dl>
     </div>
@@ -40,10 +40,10 @@
       <p>溝走り: イン側の内輪を路肩の側溝に落とすと、遠心力に踏ん張って速く曲がれる。</p>
     </details>
     <details><summary>データと素材</summary>
-      <p><a href="./LICENSES.txt">ライセンスの詳細</a>　<a href="/">hideの部屋へ戻る</a></p>
-      <p>道路形状: © OpenStreetMap contributors / Overture Maps Foundation（ODbL）。走りやすさのため最小半径と道幅を調整しています。標高: Terrain Tiles（Mapzen / AWS Open Data、国土地理院ほか各国の公開標高データ）。</p>
+      <p>道路形状: © OpenStreetMap contributors / Overture Maps Foundation（ODbL）。始点と終点、カーブの並びは実際の道に合わせています。急カーブの最小半径をわずかに広げ、道幅は道路ごとに推定した値です。土地被覆（森・草地・街・湖）と建物の位置: 同じく Overture Maps Foundation。標高: Terrain Tiles（Mapzen / AWS Open Data、国土地理院ほか各国の公開標高データ）。</p>
       <p>路面・岩・落ち葉・苔などの写真素材: Poly Haven、ambientCG（CC0）、Filament サンプル素材。枝葉と樹皮: EZ-Tree（MIT）。コンセプトカー: “Car Concept” Khronos Group / Darmstadt Graphics Group（CC BY 4.0、原型は Unity Fan のCC0モデル。配色と一部材質を変更）。描画: three.js（MIT）。その他の車両、音、音楽、標識はこのゲームのために生成したオリジナルです。</p>
-      <p>登場する車名は架空のものです。実際の道路では法定速度を守ってください。</p>
+      <p>カエデ、ツバメ、ハヤテ、クロノスは架空の車です。そのほかの車名・商標は各自動車メーカーに帰属します。このゲームは個人制作の非公式な作品で、各メーカーとの提携や承認はありません。車体の形と性能は、公表寸法と諸元を参考にこのゲームのために作ったもので、実車と異なる部分があります。実際の道路では法定速度を守ってください。</p>
+      <p><a href="./LICENSES.txt">ライセンスの詳細</a>　<a href="/">hideの部屋へ戻る</a></p>
     </details>
   </footer>
 </main>

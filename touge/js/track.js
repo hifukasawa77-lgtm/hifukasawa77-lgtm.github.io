@@ -1,5 +1,6 @@
 // コース: 実在道路の中心線と標高グリッドから、走行面・路肩・地形の高さを決める
 import { clamp, lerp, smooth, noise2 } from './core.js';
+import { lookOf } from './look.js';
 
 function decode(g) {
   const s = atob(g.h), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
@@ -21,8 +22,15 @@ export class Track {
     for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = this.x[b] - this.x[a], dz = this.z[b] - this.z[a], l = Math.hypot(dx, dz); this.tx[i] = dx / l; this.tz[i] = dz / l; }
     for (let i = 1; i < n - 1; i++) k[i] = (this.tx[i - 1] * this.tz[i + 1] - this.tz[i - 1] * this.tx[i + 1]) / (2 * c.step);
     this.k = blur(k, 2);                                    // 曲率 (+ = 右)
-    const base = c.theme === 'open' ? 3.7 : 3.45;
-    this.hw = blur(this.k.map(v => base + clamp((Math.abs(v) - .015) * 22, 0, 1.3)), 5);   // 半幅
+    // 実際の道幅(半幅)と中央線の種別: 0=なし 1=対面通行 2=一方通行の車線境界
+    const W = c.w || [[0, 3.4, 1]]; this.cen = new Uint8Array(n); const bw = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let q = W[0]; for (const w of W) if (i >= w[0]) q = w; bw[i] = q[1]; this.cen[i] = q[2]; }
+    const b2 = blur(bw, 8); this.hw = blur(this.k.map((v, i) => { const a = Math.abs(v), q = b2[i] + clamp((a - .015) * 20, 0, 1.25); return Math.min(q, Math.max(b2[i] * .92, .74 / Math.max(a, .01))); }), 4);
+    // 橋とトンネル
+    this.br = new Uint8Array(n); this.tn = new Uint8Array(n); this.bridges = c.bridge || []; this.tunnels = c.tunnel || [];
+    for (const [a, b] of this.bridges) this.br.fill(1, a, b); for (const [a, b] of this.tunnels) this.tn.fill(1, a, b);
+    const cg = (g, q) => { if (!q) return null; const t = atob(q.c), a = new Uint8Array(t.length); for (let i = 0; i < a.length; i++) a[i] = t.charCodeAt(i); return { x0: g.x0, z0: g.z0, res: q.res, nx: q.nx, nz: q.nz, a }; };
+    this.cn = cg(this.near, c.cn); this.cf = cg(this.far, c.cf); this.look = lookOf(c.key); this._w = new Float32Array(7);
     this.bank = blur(this.k.map(v => clamp(v * 1.6, -.075, .075)), 7);
     this.grade = blur(this.y.map((v, i) => (this.y[Math.min(n - 1, i + 1)] - this.y[Math.max(0, i - 1)]) / (2 * c.step)), 2);
     this.pad = 2.1; this.buildHash(); this.classify();
@@ -36,6 +44,13 @@ export class Track {
     const g = this.near, m = 40, ex = Math.min(x - g.x0, g.x0 + (g.nx - 1) * g.res - x), ez = Math.min(z - g.z0, g.z0 + (g.nz - 1) * g.res - z), e = Math.min(ex, ez);
     if (e <= 0) return sampleGrid(this.far, x, z); const a = sampleGrid(g, x, z); if (e >= m * 3) return a;
     return lerp(sampleGrid(this.far, x, z), a, e / (m * 3));
+  }
+  /** 土地被覆の重み [森,草,岩,水,街,農地,低木・笹] */
+  cover(x, z) {
+    const w = this._w; w.fill(0); const jx = x + (noise2(x / 19, z / 19) - .5) * 26, jz = z + (noise2(x / 19 + 40, z / 19) - .5) * 26; let g = this.cn, u = (jx - g.x0) / g.res, v = (jz - g.z0) / g.res; if (u < 0 || v < 0 || u >= g.nx - 1 || v >= g.nz - 1) { g = this.cf; u = clamp((jx - g.x0) / g.res, 0, g.nx - 1.01); v = clamp((jz - g.z0) / g.res, 0, g.nz - 1.01); }
+    const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * g.nx + i; w[g.a[k]] += (1 - a) * (1 - b); w[g.a[k + 1]] += a * (1 - b); w[g.a[k + g.nx]] += (1 - a) * b; w[g.a[k + g.nx + 1]] += a * b;
+    const L = this.look.alpine; if (L && w[0] > 0) { const h = this.natural(x, z) + this.info.base, t = smooth(L.alt - 50, L.alt + 50, h + (noise2(x / 90, z / 90) - .5) * 130) * (L.k ?? 1) * smooth(.12, .3, noise2(x / 60 + 7, z / 60)); w[L.to] += w[0] * t; w[0] *= 1 - t; }
+    return w;
   }
   /** 近傍の道路リム一覧 [{i,d,ad,s}] (近い順) */
   limbs(x, z, R = 48) {
@@ -75,8 +90,9 @@ export class Track {
     for (const q of [-1, 1]) {
       const r = new Float32Array(n);
       for (let i = 0; i < n; i++) { let m = 0; for (const e of [8, 12, 16]) m += this.natural(this.x[i] - this.tz[i] * q * e, this.z[i] + this.tx[i] * q * e) - this.y[i]; r[i] = m / 3; }
+      for (let i = 0; i < n; i++) if (this.tn[i]) r[i] = 0; else if (this.br[i]) r[i] = -6;
       const b = blur(r, 5), side = q < 0 ? this.sideL : this.sideR, wall = q < 0 ? this.wallL : this.wallR; let cur = 0, run = 0;
-      for (let i = 0; i < n; i++) { const v = b[i]; let t = cur; if (cur !== 1 && v > 1.9) t = 1; else if (cur !== -1 && v < -1.3) t = -1; else if (cur === 1 && v < 1.1 || cur === -1 && v > -.6) t = 0; if (t !== cur && run > 9) { cur = t; run = 0; } run++; side[i] = cur; }
+      for (let i = 0; i < n; i++) { const v = b[i]; let t = cur; if (cur !== 1 && v > 1.9) t = 1; else if (cur !== -1 && v < -1.3) t = -1; else if (cur === 1 && v < 1.1 || cur === -1 && v > -.6) t = 0; if (t !== cur && run > 9) { cur = t; run = 0; } run++; side[i] = this.tn[i] ? 0 : this.br[i] ? -1 : cur; }
       // 他のリムの路面に壁がかからないよう、近接時は低く
       for (let i = 0; i < n; i++) wall[i] = side[i] === 1 ? clamp(1.3 + (b[i] - 1.5) * .75 + (noise2(i * .03, q * 9) - .5) * 1.6, 1.1, 5.2) : 0;
       const w2 = blur(wall, 4); for (let i = 0; i < n; i++) wall[i] = side[i] === 1 ? Math.max(.7, w2[i]) : 0;
@@ -86,7 +102,9 @@ export class Track {
   height(x, z) {
     let h = this.natural(x, z); const L = this.limbs(x, z);
     for (let q = L.length - 1; q >= 0; q--) {
-      const l = L[q], a = clamp(Math.round(l.f), 0, this.n - 1), left = l.d < 0, inner = this.hw[a] + 1.25, side = left ? this.sideL[a] : this.sideR[a], w = left ? this.wallL[a] : this.wallR[a];
+      const l = L[q], a = clamp(Math.round(l.f), 0, this.n - 1); if (this.br[a]) continue;
+      if (this.tn[a]) { h = Math.max(h, this.y[a] + 7.6 * smooth(20, 7, l.ad)); continue; }
+      const left = l.d < 0, inner = this.hw[a] + 1.25, side = left ? this.sideL[a] : this.sideR[a], w = left ? this.wallL[a] : this.wallR[a];
       const e = l.ad - inner, y = this.surfY(l.f, clamp(l.d, -this.hw[a], this.hw[a]));
       if (e < 0) { h = y - .22; continue; }
       const hi = y - .1 + (side === 1 ? (e > this.pad ? w + .1 + e * 1.0 : 0) : e * .42), lo = y - .22 - Math.max(0, e - .3) * (side === -1 ? 1.0 : .55);

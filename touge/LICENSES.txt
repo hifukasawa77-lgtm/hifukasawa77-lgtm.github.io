@@ -1,7 +1,7 @@
 全国峠バトル: 素材とデータのライセンス
 
 courses/*.json
-  道路形状: © OpenStreetMap contributors (Overture Maps Foundation 経由)
+  道路形状・湖・土地被覆・建物: © OpenStreetMap contributors (Overture Maps Foundation 経由)
   この派生データベースは Open Database License (ODbL) 1.0 で提供します。
   https://opendatacommons.org/licenses/odbl/1-0/
   標高: Terrain Tiles (Mapzen / AWS Open Data)
@@ -39,3 +39,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+車名・商標は各自動車メーカーに帰属します。個人制作の非公式な作品で、各社との提携や承認はありません。
