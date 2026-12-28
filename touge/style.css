@@ -101,3 +101,4 @@ footer p{max-width:62em;margin:6px 0}summary{cursor:pointer;min-height:36px;disp
 @media(max-width:520px){#keys{display:none}#start{width:100%}.row{grid-template-columns:minmax(0,1fr);gap:4px}#sign{grid-template-columns:minmax(0,1fr)}#cmap{grid-column:1;grid-row:auto;max-height:170px}}
 @media(max-height:480px){#tach{scale:.7;transform-origin:bottom right}#mini{width:90px;height:90px}#corner{top:78px;scale:.85}#tgas{height:104px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#courses b,#cname{word-break:keep-all;overflow-wrap:anywhere}
