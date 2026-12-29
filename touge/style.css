@@ -32,8 +32,8 @@ h2{font-size:18px;font-weight:700;margin-bottom:10px}
 #cdesc{margin-top:8px}
 #cbest{font-weight:700;color:var(--paint);min-height:1.6em}
 #cars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#cars button{border-radius:8px;background:#062a63d9;padding:0 0 8px;overflow:hidden;text-align:left;line-height:1.3}
-#cars img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+#cars button{display:flex;flex-direction:column;justify-content:flex-start;border-radius:8px;background:#062a63d9;padding:0 0 8px;overflow:hidden;text-align:left;line-height:1.3}
+#cars img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block}
 #cars b,#cars span{display:block;padding:0 10px}
 #cars b{font-size:15px;margin-top:7px}#cars span{font-size:13px;opacity:.85}
 #cars [aria-pressed=true]{background:var(--ink);color:#0a2c66}
@@ -104,3 +104,12 @@ footer p{max-width:62em;margin:6px 0}summary{cursor:pointer;min-height:36px;disp
 
 #courses b,#cname{word-break:keep-all;overflow-wrap:anywhere}
 #croute{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;margin-top:6px;font-size:16px;line-height:1.35}#croute b{font-weight:900}#croute i{font-style:normal;color:var(--paint)}
+#rival{left:calc(20px + env(safe-area-inset-left));top:160px;display:flex;align-items:flex-start;gap:0}
+#rival canvas{width:150px;height:172px;display:block;border-radius:10px;border:3px solid var(--key,#fff);background:#04142f;flex:none}
+#rival p{margin:10px 0 0 -6px;background:#04142fd9;border-left:4px solid var(--key,#fff);border-radius:0 12px 12px 0;padding:9px 16px 11px 16px;width:max-content;max-width:min(19em,30vw);opacity:0;translate:-8px;transition:opacity .15s,translate .15s;text-shadow:none}
+#rival.on p{opacity:1;translate:0}
+#rival .who{display:block;font-size:14px;color:var(--key,#fff)}#rival .say{font-size:18px;font-weight:700;line-height:1.45}
+#auto{top:calc(18px + env(safe-area-inset-top));left:50%;translate:-50%;font-weight:700;font-size:18px;white-space:nowrap}
+#foe{display:flex;gap:16px;align-items:center;margin-top:14px;background:#062a63d9;border-radius:10px;overflow:hidden}#foeface{width:150px;height:172px;flex:none;display:block}
+#foe p{display:grid;gap:1px;padding:8px 12px 8px 0}#foe b{font-size:23px;font-weight:900;line-height:1.3}#foe span{font-size:14px}
+@media(max-height:480px),(max-width:900px) and (orientation:portrait){#rival{top:142px}#rival canvas{width:88px;height:101px}#rival p{margin-top:4px;padding:5px 10px 7px 12px;max-width:min(17em,46vw)}#rival .who{font-size:12px}#rival .say{font-size:14px}}

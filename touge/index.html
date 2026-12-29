@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>全国峠バトル</title>
-<meta name="description" content="榛名山、いろは坂、碓氷峠など実在する日本の18の峠を、地図と標高のデータから再現した無料の3Dレースゲーム。車は実在の車種17台を含む21台。ライバルとのバトルとタイムアタック、昼夜・雨・紅葉の切り替えつき。">
+<meta name="description" content="榛名山、いろは坂、碓氷峠など実在する日本の18の峠を、地図と標高のデータから再現した無料の3Dレースゲーム。車は実在の車種17台を含む21台。ライバルとのバトル、タイムアタック、自動でドリフトするフリーラン、昼夜・雨・紅葉の切り替えつき。">
 <link rel="canonical" href="https://hifukasawa77-lgtm.github.io/touge/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,600;1,700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
@@ -30,19 +30,21 @@
     <p id="cbest"></p>
   </section>
   <section id="garage" aria-label="車を選ぶ"><h2>車を選ぶ</h2><div id="cars"></div><div id="cols" role="group" aria-label="ボディカラー"></div></section>
-  <section id="setup" aria-label="走行条件"><h2>条件</h2><div id="opts"></div></section>
+  <section id="setup" aria-label="走行条件"><h2>条件</h2><div id="opts"></div><div id="foe" hidden><canvas id="foeface" width="300" height="345" aria-hidden="true"></canvas><p><span>対戦相手</span><b id="foename"></b><span id="foerole"></span><span id="foecar"></span></p></div></section>
   <div id="go"><button id="start">出走する</button><p id="keys"></p></div>
   <footer>
     <details><summary>操作方法</summary>
       <p>キーボード: ←→ またはA/Dでハンドル、↑/Wでアクセル、↓/Sでブレーキ（停止後はバック）、スペースでサイドブレーキ、Cで視点、Rで復帰、Mで音楽、Escで一時停止。</p>
       <p>ゲームパッド: 左スティック、RT、LT、Aでサイドブレーキ、Yで視点。スマートフォンは画面左を左右になぞってハンドル、右側のボタンでアクセルとブレーキ。</p>
+      <p>フリーラン: 自分の車がドリフトしながら自動で完走し、次の峠へ続けて進む。Cで視点（シネマは自動で切り替わる）、Escで一時停止。</p>
+      <p>ライバルの声は端末の読み上げ機能を使う。日本語の声がない端末では字幕だけになる。</p>
       <p>ドリフト: コーナー手前でブレーキを残しながら切り込むか、サイドブレーキを一瞬引く。流れ始めたらアクセルを踏み続けると維持できる。カウンターは自動で補助される。</p>
       <p>溝走り: イン側の内輪を路肩の側溝に落とすと、遠心力に踏ん張って速く曲がれる。</p>
     </details>
     <details><summary>データと素材</summary>
       <p>道路形状: © OpenStreetMap contributors / Overture Maps Foundation（ODbL）。始点と終点、カーブの並びは実際の道に合わせています。急カーブの最小半径をわずかに広げ、道幅は道路ごとに推定した値です。土地被覆（森・草地・街・湖）と建物の位置: 同じく Overture Maps Foundation。標高: Terrain Tiles（Mapzen / AWS Open Data、国土地理院ほか各国の公開標高データ）。</p>
-      <p>路面・岩・落ち葉・苔などの写真素材: Poly Haven、ambientCG（CC0）、Filament サンプル素材。枝葉と樹皮: EZ-Tree（MIT）。コンセプトカー: “Car Concept” Khronos Group / Darmstadt Graphics Group（CC BY 4.0、原型は Unity Fan のCC0モデル。配色と一部材質を変更）。描画: three.js（MIT）。その他の車両、音、音楽、標識はこのゲームのために生成したオリジナルです。</p>
-      <p>カエデ、ツバメ、ハヤテ、クロノスは架空の車です。そのほかの車名・商標は各自動車メーカーに帰属します。このゲームは個人制作の非公式な作品で、各メーカーとの提携や承認はありません。車体の形と性能は、公表寸法と諸元を参考にこのゲームのために作ったもので、実車と異なる部分があります。実際の道路では法定速度を守ってください。</p>
+      <p>路面・岩・落ち葉・苔などの写真素材: Poly Haven、ambientCG（CC0）、Filament サンプル素材。枝葉と樹皮: EZ-Tree（MIT）。コンセプトカー: “Car Concept” Khronos Group / Darmstadt Graphics Group（CC BY 4.0、原型は Unity Fan のCC0モデル。配色と一部材質を変更）。描画: three.js（MIT）。その他の車両、音、音楽、標識、登場人物の絵とせりふはこのゲームのために生成したオリジナルです。</p>
+      <p>カエデ、ツバメ、ハヤテ、クロノスは架空の車で、登場人物もすべて架空です。そのほかの車名・商標は各自動車メーカーに帰属します。このゲームは個人制作の非公式な作品で、各メーカーとの提携や承認はありません。車体の形と性能は、公表寸法と諸元を参考にこのゲームのために作ったもので、実車と異なる部分があります。実際の道路では法定速度を守ってください。</p>
       <p><a href="./LICENSES.txt">ライセンスの詳細</a>　<a href="/">hideの部屋へ戻る</a></p>
     </details>
   </footer>
@@ -57,6 +59,8 @@
   <svg id="mini" aria-hidden="true"></svg>
   <div id="tach"><svg viewBox="0 0 240 200" aria-hidden="true"><g id="ticks"></g><path id="ndl" d="M120 128 116.5 122 120 30 123.500 122Z"/><circle cx="120" cy="125" r="9"/></svg><div id="spd"><b>0</b><span>km/h</span></div><b id="gear">1</b></div>
   <div id="drift" hidden><b></b><span>ドリフト</span></div>
+  <div id="rival" hidden><canvas aria-hidden="true"></canvas><p><b class="who"></b><span class="say"></span></p></div>
+  <div id="auto" hidden></div>
   <div id="msg" role="status"></div>
   <button id="pbtn" aria-label="一時停止">Ⅱ</button>
   <div id="touch" hidden><div id="tsteer"><i></i></div><button id="tside">サイド</button><button id="tbrk">ブレーキ</button><button id="tgas">アクセル</button></div>
