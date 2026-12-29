@@ -85,3 +85,26 @@ export class Rival {
     this.wh += this.v / .3 * dt; this.pit += (clamp(-a * .005, -.045, .05) - this.pit) * Math.min(1, dt * 7); this.rol += (clamp(-lat * .0065, -.08, .08) - this.rol) * Math.min(1, dt * 7); const g = clamp(Math.floor(this.v / 11), 0, 4); this.rpm = p.redline * clamp(.45 + (this.v - g * 11) / 11 * .5, .2, 1); tr.pos(this.s, this.d, this.o);
   }
 }
+
+/** フリーラン: 自分の車を走行ラインに乗せ、曲率を先読みして車体を流し続ける運転手。結果は Vehicle の状態へ書き込む */
+export class Drifter {
+  constructor(car, line, wet) {
+    this.c = car; const tr = this.tr = car.tr, n = tr.n; this.line = line; const p = car.p; this.prof = line.profile(car.mu * (wet ? .92 : .96), p.pw, p.mass, .985); this.V = 0; this.a = 0; this.w = 0; this.gear = 1; this.pa = 0; this.amp = car.def.drive === 'FF' ? .72 : car.def.drive === '4WD' ? .90 : 1; this.t = 0;
+    // 滑らかな曲率と、流す角度の目標
+    const k = new Float32Array(n); for (let i = 0; i < n; i++) { let q = 0, w = 0; for (let j = -5; j <= 5; j++) { const g = Math.exp(-j * j / 12); q += tr.k[clamp(i + j, 0, n - 1)] * g; w += g; } k[i] = q / w; } const A = this.A = new Float32Array(n); for (let i = 0; i < n; i++) A[i] = Math.sign(k[i]) * Math.min(.84, .16 * smooth(.003, .009, Math.abs(k[i])) + .68 * smooth(.006, .060, Math.abs(k[i]))) * this.amp;
+    // 緩い所が長く続く区間では左右に振る
+    for (let i = 0; i < n;) { let j = i; while (j < n && Math.abs(k[j]) < .0045) j++; const L = (j - i) * tr.step; if (L > 110) for (let q = i; q < j; q++) { const m = (q - i) * tr.step, r = L - m, u = m % 330; if (u < 200) A[q] += Math.sin(u / 200 * Math.PI * 4) * .34 * this.amp * smooth(0, 25, u) * smooth(200, 175, u) * smooth(20, 60, r); } i = Math.max(j, i + 1); }
+  }
+  reset() { this.V = 0; this.a = 0; this.w = 0; this.t = 0; }
+  update(dt, go) {
+    const c = this.c, tr = this.tr, p = c.p, st = tr.step, V0 = this.V, f = c.s / st; this.t += dt; const tv = go ? tr.at(this.prof, f + V0 * .12 / st) * smooth(-.4, 1.2, this.t) : 0, acc = Math.min(p.pw * 1000 / p.mass / Math.max(V0, 8) * .90, 6.2) - tr.at(tr.grade, f) * G; let V = V0 < tv ? Math.min(tv, V0 + Math.max(.4, acc) * dt) : Math.max(tv, V0 - 8.8 * dt); if (c.s > tr.len - 14) V = Math.max(0, V - 14 * dt); this.V = V; const a = (V - V0) / Math.max(dt, 1e-4); this.pa += (a - this.pa) * Math.min(1, dt * 7);
+    // 角度: 少し先の目標へ、ばねで振り出す
+    const ah = V * .50 + 3, T = tr.at(this.A, Math.min(tr.n - 2, f + ah / st)), T2 = tr.at(this.A, Math.min(tr.n - 2, f + ah * .35 / st)), tg = (Math.abs(T) > Math.abs(T2) || T * T2 < 0 ? T : lerp(T, T2, .6)) * smooth(6.5, 12, V), k2 = 24, dmp = 8.2; this.w += ((tg - this.a) * k2 - this.w * dmp) * dt; this.w = clamp(this.w, -2.6, 2.6); this.a += this.w * dt;
+    const s = Math.min(tr.len - 6, c.s + V * dt), hw = tr.at(tr.hw, s / st), ld = tr.at(this.line.d, Math.min(tr.n - 2, s / st + 1)), room = hw + .80 - (.80 + 1.25 * Math.abs(Math.sin(this.a))), td = clamp(ld, -Math.max(0, room), Math.max(0, room)), vd = clamp((td - c.d) * 2.0, -V * .15 - .01, V * .15 + .01), d = c.d + vd * dt, o = tr.pos(s, d, this.o ||= {}), h = Math.atan2(o.tz, o.tx) + Math.atan2(vd, Math.max(V, 4)), k = tr.at(tr.k, s / st);
+    const psi0 = c.psi; c.s = s; c.f = s / st; c.d = d; c.x = o.x; c.z = o.z; c.psi = h + this.a; let dp = c.psi - psi0; dp = Math.atan2(Math.sin(dp), Math.cos(dp)); c.r = dp / Math.max(dt, 1e-4); c.u = V * Math.cos(this.a); c.v = -V * Math.sin(this.a); c.rel = this.a + Math.atan2(vd, Math.max(V, 4)); c.wrong = 0; c.hit = 0; c.hitT += dt; c.gut = 0;
+    const sl = Math.abs(this.a), brk = a < -2.2 || !go && V > .3, thr = brk ? 0 : clamp((go ? .45 : 0) + a * .10 + sl * .75, 0, 1); c.steer += (clamp(-this.a * .82 + k * p.wb * 1.2 + this.w * .06, -.68, .68) - c.steer) * Math.min(1, dt * 12); c.thr += (thr - c.thr) * Math.min(1, dt * 9); c.brk = brk ? clamp(-a / 9, .2, 1) : 0; c.hb = Math.abs(this.w) > 1.5 && sl < .3 && Math.abs(tg) > .5 && V > 12 ? 1 : 0; c.slipR = smooth(.12, .42, sl) * smooth(4, 9, V); c.slipF = 0; c.spin = clamp((sl - .15) * .9, 0, .5) * c.thr;
+    // 変速と回転
+    const wr = 2 * Math.PI * .30, rw = g => V / wr * 60 * p.gears[g - 1] * p.fd * (1 + c.spin * .35); c.shift = Math.max(0, c.shift - dt); if (!c.shift) { if (rw(c.gear) > p.redline * .95 && c.gear < p.gears.length) { c.gear++; c.shift = .35; c.up = 1; } else if (c.gear > 1 && rw(c.gear - 1) < p.redline * .78) { c.gear--; c.shift = .30; c.down = 1; } } c.rpm += (clamp(Math.max(rw(c.gear), 950 + c.thr * 900), 900, p.redline * 1.02) - c.rpm) * Math.min(1, dt * 14); c.boost += ((p.turbo ? c.thr * smooth(.32, .6, c.rpm / p.redline) : 0) - c.boost) * Math.min(1, dt * 4);
+    c.ax = this.pa; c.ay = V * V * k; c.wh[0] += V / .3 * dt; c.wh[1] += c.hb ? 0 : V / .3 * (1 + c.spin * 1.6) * dt; c.pose();
+  }
+}

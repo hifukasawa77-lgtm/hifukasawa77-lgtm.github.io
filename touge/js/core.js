@@ -39,7 +39,7 @@ const FOG_F = `{float fd=length(vFV);vec3 wd=(vec4(vFV,0.)*viewMatrix).xyz/max(f
 /** 共有の霧と追加シェーダをマテリアルに差し込む */
 export function patch(mat, o = {}) {
   const key = o.key || 'base';
-  mat.customProgramCacheKey = () => 'p:' + key;
+  mat._uni = o.uniforms; mat.customProgramCacheKey = () => 'p:' + key;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
     sh.vertexShader = 'varying vec3 vFV;\n' + (o.vpars || '') + '\n' + sh.vertexShader.replace('#include <fog_vertex>', FOG_V + (o.vend || ''));
