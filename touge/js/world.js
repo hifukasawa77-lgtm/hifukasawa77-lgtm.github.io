@@ -78,7 +78,7 @@ export async function buildTerrain(tr, theme, q, group, prog) {
   const blk = new Map();
   let done = 0;
   const big = new Uint8Array(I * J); for (let j = 0; j + 4 <= J; j += 4) for (let i = 0; i + 4 <= I; i += 4) { let m = 1e9; for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) m = Math.min(m, minD[(j + b) * I + i + a]); if (m > 230) { for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) big[(j + b) * I + i + a] = 1; tile(x0 + i * TS, z0 + j * TS, TS * 4, 32, false); } }
-  for (let j = 0; j < J; j++) { for (let i = 0; i < I; i++) { if (big[j * I + i]) continue; const d = minD[j * I + i], N = d < 16 ? (q.terrain | 0) : d < 60 ? 24 : d < 200 ? 12 : 8; const e = (j >> 2) * 4096 + (i >> 2); let l = blk.get(e); if (!l) blk.set(e, l = []); l.push(tile(x0 + i * TS, z0 + j * TS, TS, N, d < 60)); } if (++done % 3 === 0) { prog(done / J); await tick(); } }
+  for (let j = 0; j < J; j++) { for (let i = 0; i < I; i++) { if (big[j * I + i]) continue; const d = minD[j * I + i], N = d < 16 ? (q.terrain | 0) : d < 60 ? q.seg[0] : d < 200 ? q.seg[1] : q.seg[2]; const e = (j >> 2) * 4096 + (i >> 2); let l = blk.get(e); if (!l) blk.set(e, l = []); l.push(tile(x0 + i * TS, z0 + j * TS, TS, N, d < 60)); } if (++done % 3 === 0) { prog(done / J); await tick(); } }
   // 離れた区画は4x4枚を1つの粗い面にまとめて描く
   const blocks = [...blk.values()].map(l => coarse(l, mat, group));
   // 遠景
@@ -90,7 +90,7 @@ export async function buildTerrain(tr, theme, q, group, prog) {
     if (i < f.nx - 1 && j < f.nz - 1) { if (x > bx0 && x + f.res < bx1 && z > bz0 && z + f.res < bz1) continue; ix.push(k, k + f.nx, k + 1, k + 1, k + f.nx, k + f.nx + 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(f.nx * f.nz * 2), 2)); g.setAttribute('aC', new THREE.BufferAttribute(FC, 4)); g.setAttribute('aH', new THREE.BufferAttribute(FH, 1)); g.setIndex(ix);
-  const fm = new THREE.Mesh(g, mat); fm.frustumCulled = false; group.add(fm); panorama(tr, mat, group);
+  const fm = new THREE.Mesh(g, mat); fm.frustumCulled = false; group.add(fm); panorama(tr, mat, group, q.panoStep);
   return { mat, blocks };
 }
 /** 区画の粗い代役。頂点は元のタイルから間引く */
@@ -106,14 +106,14 @@ function coarse(tiles, mat, group) {
   const g = new THREE.BufferGeometry(); for (const nm of names) g.setAttribute(nm, new THREE.Float32BufferAttribute(out[nm], tiles[0].geometry.attributes[nm].itemSize)); g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.receiveShadow = false; m.matrixAutoUpdate = false; m.visible = false; group.add(m); return { x: bx, z: bz, tiles, low: m };
 }
 /** 遠景: 半径約80kmの実際の山並み。地球の丸みで沈む */
-function panorama(tr, mat, group) {
+function panorama(tr, mat, group, st) {
   const q = tr.info.pano; if (!q) return; const s = atob(q.h), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const h = new Int16Array(b.buffer), n = q.nx, m = q.nz, base = tr.info.base, f = tr.far, cx = q.x0 + (n - 1) * q.res / 2, cz = q.z0 + (m - 1) * q.res / 2;
   const P = new Float32Array(n * m * 3), N = new Float32Array(n * m * 3), C = new Float32Array(n * m * 3), A = new Float32Array(n * m * 4), H = new Float32Array(n * m), ix = [], at = k => h[clamp(k, 0, h.length - 1)], ex = f.x0 + 1500, ez = f.z0 + 1500, fx = f.x0 + (f.nx - 1) * f.res - 1500, fz = f.z0 + (f.nz - 1) * f.res - 1500;
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
     const k = j * n + i, x = q.x0 + i * q.res, z = q.z0 + j * q.res, inn = x > ex - 1500 && x < fx + 1500 && z > ez - 1500 && z < fz + 1500, d2 = (x - cx) ** 2 + (z - cz) ** 2; P[k * 3] = x; P[k * 3 + 1] = h[k] - base - d2 / 14.6e6 - (inn ? 60 : 0); P[k * 3 + 2] = z; H[k] = h[k];
     const nx = at(k - 1) - at(k + 1), nz = at(k - n) - at(k + n), ny = 2 * q.res, l = Math.hypot(nx, ny, nz); N[k * 3] = nx / l; N[k * 3 + 1] = ny / l; N[k * 3 + 2] = nz / l;
     const sl = Math.hypot(nx, nz) / ny, flat = smooth(.055, .018, sl) * smooth(900, 500, h[k]), t = smooth(.45, .62, noise2(x / 5200, z / 5200)) * flat, tl = tr.info.lat > 42 ? 1400 : 2450; C[k * 3] = (1 - flat) * smooth(tl + 150, tl - 100, h[k]); A[k * 4] = (1 - flat) * smooth(tl - 100, tl + 150, h[k]) * .5; A[k * 4 + 1] = (1 - flat) * smooth(tl, tl + 300, h[k]) * .8; A[k * 4 + 2] = t; A[k * 4 + 3] = flat - t;
-    if (i < n - 1 && j < m - 1 && !(x > ex && x + q.res < fx && z > ez && z + q.res < fz)) ix.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
+    if (i % st === 0 && j % st === 0 && i + st < n && j + st < m && !(x > ex && x + q.res * st < fx && z > ez && z + q.res * st < fz)) ix.push(k, k + n * st, k + st, k + st, k + n * st, k + n * st + st);
   }
   const g = new THREE.BufferGeometry(); for (const [a, v, c] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['aC', A, 4], ['aH', H, 1], ['uv', new Float32Array(n * m * 2), 2]]) g.setAttribute(a, new THREE.BufferAttribute(v, c)); g.setIndex(ix);
   const M = new THREE.Mesh(g, mat); M.frustumCulled = false; group.add(M);
