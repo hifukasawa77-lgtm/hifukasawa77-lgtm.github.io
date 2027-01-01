@@ -122,3 +122,7 @@ export class Geo {
   }
 }
 export const tick = () => new Promise(r => setTimeout(r, 0));
+
+// スマホ・タブレットは車を軽いモデルで組む(分割を減らす)。パソコンは通常のまま
+export const LITE = matchMedia('(pointer:coarse)').matches;
+export const seg = n => LITE ? Math.max(6, Math.round(n / 2)) : n;
